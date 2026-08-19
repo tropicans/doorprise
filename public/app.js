@@ -1,30 +1,187 @@
-const prizeBody = document.getElementById("prize-body");
+// Elements
+const prizeBodyLeft = document.getElementById("prize-body-left");
+const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
+const soundBtn = document.getElementById("sound-btn");
 const statusEl = document.getElementById("status");
+const confettiCanvas = document.getElementById("confetti-canvas");
 
-fullscreenBtn.addEventListener("click", () => {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(() => {});
-    fullscreenBtn.textContent = "Keluar Layar Penuh";
-  } else {
-    document.exitFullscreen();
-  }
-});
-
-document.addEventListener("fullscreenchange", () => {
-  fullscreenBtn.textContent = document.fullscreenElement
-    ? "Keluar Layar Penuh"
-    : "Layar Penuh";
-});
-
-const PAUSE_BETWEEN_DRAWS_MS = 200;
-
+// State
+const PAUSE_BETWEEN_DRAWS_MS = 300;
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> idle
+let soundEnabled = true;
 
+// ---------------------------------------------------------------------------
+// Web Audio API Synthesizer (Zero-dependency SFX)
+// ---------------------------------------------------------------------------
+let audioCtx = null;
+
+function getAudioContext() {
+  if (!audioCtx) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx) audioCtx = new AudioCtx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  return audioCtx;
+}
+
+function playTick() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(480 + Math.random() * 120, ctx.currentTime);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.045);
+  } catch (_) {}
+}
+
+function playTada() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0, now + i * 0.06);
+      gain.gain.linearRampToValueAtTime(0.12, now + i * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.38);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.4);
+    });
+  } catch (_) {}
+}
+
+function playCelebration() {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const chords = [
+      { delay: 0.0, freqs: [523.25, 659.25, 783.99], dur: 0.25 },
+      { delay: 0.28, freqs: [587.33, 739.99, 880.0], dur: 0.25 },
+      { delay: 0.56, freqs: [659.25, 830.61, 987.77], dur: 0.3 },
+      { delay: 0.9, freqs: [783.99, 987.77, 1174.66, 1567.98], dur: 0.8 },
+    ];
+    chords.forEach((c) => {
+      c.freqs.forEach((freq) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + c.delay);
+        gain.gain.setValueAtTime(0.08, now + c.delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + c.delay + c.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + c.delay);
+        osc.stop(now + c.delay + c.dur + 0.05);
+      });
+    });
+  } catch (_) {}
+}
+
+// ---------------------------------------------------------------------------
+// Confetti Particle Engine
+// ---------------------------------------------------------------------------
+let confettiAnimationId = null;
+let particles = [];
+
+function resizeConfettiCanvas() {
+  if (!confettiCanvas) return;
+  confettiCanvas.width = confettiCanvas.offsetWidth || 2304;
+  confettiCanvas.height = confettiCanvas.offsetHeight || 768;
+}
+window.addEventListener("resize", resizeConfettiCanvas);
+resizeConfettiCanvas();
+
+function triggerConfetti() {
+  resizeConfettiCanvas();
+  const ctx = confettiCanvas.getContext("2d");
+  const colors = ["#e8c94a", "#d8232a", "#3b82f6", "#10b981", "#ffffff", "#f59e0b"];
+  particles = [];
+
+  for (let i = 0; i < 160; i++) {
+    particles.push({
+      x: confettiCanvas.width * (0.15 + Math.random() * 0.7),
+      y: confettiCanvas.height * 0.35 + Math.random() * 100,
+      vx: (Math.random() - 0.5) * 16,
+      vy: -Math.random() * 14 - 4,
+      size: Math.random() * 10 + 6,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * 360,
+      vRot: (Math.random() - 0.5) * 12,
+      opacity: 1,
+      gravity: 0.32,
+      drag: 0.985,
+    });
+  }
+
+  if (confettiAnimationId) cancelAnimationFrame(confettiAnimationId);
+
+  function renderConfetti() {
+    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    let activeCount = 0;
+
+    particles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += p.gravity;
+      p.vx *= p.drag;
+      p.vy *= p.drag;
+      p.rotation += p.vRot;
+      p.opacity -= 0.006;
+
+      if (p.opacity > 0 && p.y < confettiCanvas.height + 20) {
+        activeCount++;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        ctx.restore();
+      }
+    });
+
+    if (activeCount > 0) {
+      confettiAnimationId = requestAnimationFrame(renderConfetti);
+    } else {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  renderConfetti();
+}
+
+// ---------------------------------------------------------------------------
+// Render Dual-Pane Rows
+// ---------------------------------------------------------------------------
 function renderRows(activeIndex) {
-  prizeBody.innerHTML = "";
+  prizeBodyLeft.innerHTML = "";
+  prizeBodyRight.innerHTML = "";
+
+  const total = session.length || 10;
+  const splitIndex = Math.ceil(total / 2);
+
   session.forEach((item, i) => {
     const tr = document.createElement("tr");
     tr.dataset.index = i;
@@ -33,7 +190,7 @@ function renderRows(activeIndex) {
 
     const prizeTd = document.createElement("td");
     prizeTd.className = "prize-name";
-    prizeTd.textContent = item.prize;
+    prizeTd.textContent = `${i + 1}. ${item.prize}`;
 
     const winnerTd = document.createElement("td");
     winnerTd.className = "winner-name";
@@ -41,7 +198,12 @@ function renderRows(activeIndex) {
 
     tr.appendChild(prizeTd);
     tr.appendChild(winnerTd);
-    prizeBody.appendChild(tr);
+
+    if (i < splitIndex) {
+      prizeBodyLeft.appendChild(tr);
+    } else {
+      prizeBodyRight.appendChild(tr);
+    }
   });
 }
 
@@ -53,7 +215,11 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
 startBtn.addEventListener("click", async () => {
+  getAudioContext();
   if (phase === "idle") {
     await loadPrizeList();
   } else if (phase === "ready") {
@@ -75,7 +241,7 @@ async function loadPrizeList() {
 
     phase = "ready";
     startBtn.textContent = "Mulai Undian";
-    setStatus(`${session.length} doorprize siap diundi. Klik "Mulai Undian" lagi untuk mulai.`);
+    setStatus(`${session.length} doorprize siap diundi. Klik "Mulai Undian" (atau Spasi) untuk mulai.`);
   } catch (err) {
     setStatus(`Error: ${err.message}`);
   } finally {
@@ -85,15 +251,16 @@ async function loadPrizeList() {
 
 async function runDraws() {
   startBtn.disabled = true;
+  phase = "drawing";
 
   try {
     for (let i = 0; i < session.length; i++) {
       renderRows(i);
       setStatus(`Mengundi (${i + 1}/${session.length}): ${session[i].prize} ...`);
 
-      const row = prizeBody.querySelector(`tr[data-index="${i}"]`);
-      const winnerTd = row.querySelector(".winner-name");
-      winnerTd.classList.add("spinning");
+      const row = document.querySelector(`tr[data-index="${i}"]`);
+      const winnerTd = row ? row.querySelector(".winner-name") : null;
+      if (winnerTd) winnerTd.classList.add("spinning");
 
       const drawRes = await fetch("/api/draw", {
         method: "POST",
@@ -108,15 +275,29 @@ async function runDraws() {
       session[i].winner = drawData.winner;
       renderRows(i + 1);
 
+      // Play Tada chime & burst animation
+      playTada();
+      const wonRow = document.querySelector(`tr[data-index="${i}"]`);
+      if (wonRow) {
+        wonRow.classList.add("won-burst");
+      }
+
       if (i < session.length - 1) {
         await sleep(PAUSE_BETWEEN_DRAWS_MS);
       }
     }
 
-    setStatus("Sesi selesai! Semua doorprize sudah diundi.");
+    setStatus(`🎉 Sesi selesai! Semua ${session.length} doorprize telah sukses diundi.`);
     phase = "idle";
+    startBtn.textContent = "Sesi Baru";
+
+    // Grand Celebration
+    triggerConfetti();
+    playCelebration();
   } catch (err) {
     setStatus(`Error: ${err.message}`);
+    phase = "idle";
+    startBtn.textContent = "Ulangi Undian";
   } finally {
     startBtn.disabled = false;
   }
@@ -125,24 +306,73 @@ async function runDraws() {
 function animateReveal(cell, decoys, finalName) {
   return new Promise((resolve) => {
     const pool = decoys && decoys.length ? decoys : [finalName];
-    const totalTicks = 15;
-    let delay = 50;
+    const totalTicks = 16;
+    let delay = 45;
     let i = 0;
 
     function tick() {
       if (i >= totalTicks) {
-        cell.textContent = finalName;
-        cell.classList.remove("spinning");
+        if (cell) {
+          cell.textContent = finalName;
+          cell.classList.remove("spinning");
+        }
         resolve();
         return;
       }
-      cell.textContent = pool[i % pool.length];
+      if (cell) cell.textContent = pool[i % pool.length];
+      playTick();
       i += 1;
-      delay += 12; // slow down like a spinning reel settling, totals ~2s
+      delay += 12; // gradual deceleration
       setTimeout(tick, delay);
     }
     tick();
   });
 }
 
+// ---------------------------------------------------------------------------
+// Controls & Presenter Keyboard Shortcuts
+// ---------------------------------------------------------------------------
+soundBtn.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundBtn.textContent = soundEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
+  if (soundEnabled) playTick();
+});
+
+fullscreenBtn.addEventListener("click", () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+    fullscreenBtn.textContent = "Keluar Layar Penuh";
+  } else {
+    document.exitFullscreen();
+  }
+});
+
+document.addEventListener("fullscreenchange", () => {
+  fullscreenBtn.textContent = document.fullscreenElement
+    ? "Keluar Layar Penuh"
+    : "Layar Penuh";
+  resizeConfettiCanvas();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if (e.code === "Space" || e.code === "Enter") {
+    e.preventDefault();
+    if (!startBtn.disabled) {
+      startBtn.click();
+    }
+  } else if (e.key === "f" || e.key === "F") {
+    e.preventDefault();
+    fullscreenBtn.click();
+  } else if (e.key === "m" || e.key === "M") {
+    e.preventDefault();
+    soundBtn.click();
+  }
+});
+
+// Initial Placeholder Render
+session = Array.from({ length: 10 }, (_, i) => ({
+  prize: `Doorprize ${i + 1}`,
+  winner: null,
+}));
 renderRows(-1);

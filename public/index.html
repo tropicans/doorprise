@@ -8,26 +8,47 @@
 </head>
 <body>
   <div class="stage">
-    <div class="content">
-      <div class="title-row">
-        <h1>DOOR PRIZE</h1>
-        <h1>NAMA PEMENANG</h1>
-      </div>
+    <!-- Confetti Celebration Canvas -->
+    <canvas id="confetti-canvas"></canvas>
 
-      <div class="table-wrap">
-        <table class="prize-table">
-          <tbody id="prize-body">
-            <!-- rows injected by app.js -->
-          </tbody>
-        </table>
+    <div class="content">
+      <div class="columns-wrap">
+        <!-- Left Pane (Prizes 1-5) -->
+        <div class="pane left-pane">
+          <div class="title-row">
+            <h1>DOOR PRIZE</h1>
+            <h1>NAMA PEMENANG</h1>
+          </div>
+          <table class="prize-table">
+            <tbody id="prize-body-left">
+              <!-- rows 0..4 injected by app.js -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Right Pane (Prizes 6-10) -->
+        <div class="pane right-pane">
+          <div class="title-row">
+            <h1>DOOR PRIZE</h1>
+            <h1>NAMA PEMENANG</h1>
+          </div>
+          <table class="prize-table">
+            <tbody id="prize-body-right">
+              <!-- rows 5..9 injected by app.js -->
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
     <div class="controls">
-      <span id="status" class="status">Klik "Mulai Undian" untuk mengundi 10 doorprize secara otomatis.</span>
+      <div class="status-wrap">
+        <span id="status" class="status">Klik "Mulai Undian" (atau tekan Spasi) untuk memulai undian doorprize.</span>
+      </div>
       <div class="buttons">
-        <button id="fullscreen-btn" class="btn btn-outline">Layar Penuh</button>
-        <button id="start-btn" class="btn btn-primary">Mulai Undian</button>
+        <button id="sound-btn" class="btn btn-outline" title="Toggle Suara (M)">🔊 Suara: ON</button>
+        <button id="fullscreen-btn" class="btn btn-outline" title="Layar Penuh (F)">Layar Penuh</button>
+        <button id="start-btn" class="btn btn-primary" title="Mulai Undian (Space/Enter)">Mulai Undian</button>
       </div>
     </div>
   </div>

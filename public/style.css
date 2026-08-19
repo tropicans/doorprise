@@ -1,10 +1,15 @@
 :root {
+  --canvas-width: 2304px;
+  --canvas-height: 768px;
+  --canvas-ratio: 2304 / 768;
   --bg: #b8ccd9;
   --bg-row: #b3c8d6;
   --border: #111111;
   --text: #111111;
   --accent-red: #d8232a;
   --gold: #c9a24b;
+  --active-highlight: #f5d442;
+  --active-glow: rgba(245, 212, 66, 0.45);
 }
 
 * {
@@ -13,21 +18,45 @@
 
 html, body {
   height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 body {
-  margin: 0;
-  background: var(--bg);
-  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  background: #0b0f19;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  overflow: hidden;
 }
 
+/* 2304x768 (3:1) Canvas Stage Container */
 .stage {
-  width: 100vw;
-  min-height: 100vh;
-  background: var(--bg) url("background.png") center / contain no-repeat;
-  padding: clamp(20px, 4vw, 56px) clamp(24px, 6vw, 80px) clamp(20px, 3vw, 40px);
+  width: min(100vw, calc(100vh * (2304 / 768)));
+  height: min(calc(100vw / (2304 / 768)), 100vh);
+  aspect-ratio: 2304 / 768;
+  max-width: 2304px;
+  max-height: 768px;
+  container-type: size;
+  background: var(--bg) url("background.png") center / cover no-repeat;
+  padding: clamp(12px, 2.2cqh, 28px) clamp(20px, 2.8cqw, 56px) clamp(10px, 1.8cqh, 22px);
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 14px 48px rgba(0, 0, 0, 0.7);
+  position: relative;
+}
+
+/* Particle / Confetti Layer */
+#confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 20;
 }
 
 .content {
@@ -35,119 +64,185 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-height: 0;
+}
+
+/* 2-Column Split Grid for 2304x768 */
+.columns-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2.4cqw, 40px);
+  height: 100%;
+  align-items: stretch;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
 }
 
 .title-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(14px, 2vw, 28px);
-  margin-bottom: 4px;
+  grid-template-columns: 1.15fr 1fr;
+  gap: clamp(8px, 1.4cqw, 20px);
+  margin-bottom: clamp(4px, 0.9cqh, 10px);
 }
 
 .title-row h1 {
   margin: 0;
-  padding: 0 clamp(14px, 2vw, 28px);
-  font-size: clamp(20px, 2.6vw, 38px);
+  padding: 0 clamp(4px, 1cqw, 14px);
+  font-size: clamp(15px, 1.8cqw, 32px);
   font-weight: 900;
-  letter-spacing: 1px;
+  letter-spacing: 1.2px;
   color: var(--text);
   text-align: center;
-}
-
-.table-wrap {
-  display: flex;
-  flex-direction: column;
+  text-transform: uppercase;
 }
 
 .prize-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
+  flex: 1;
+}
+
+.prize-table tr {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .prize-table td {
   border: 2px solid var(--border);
-  padding: clamp(10px, 1.6vh, 22px) clamp(14px, 2vw, 28px);
+  padding: clamp(6px, 1.35cqh, 18px) clamp(10px, 1.4cqw, 24px);
   font-weight: 700;
-  font-size: clamp(15px, 1.7vw, 24px);
+  font-size: clamp(13px, 1.45cqw, 26px);
   color: var(--text);
   background: var(--bg-row);
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.25;
 }
 
 .prize-table td.prize-name {
+  width: 53%;
   text-align: left;
 }
 
+.prize-table td.winner-name {
+  width: 47%;
+  font-weight: 800;
+}
+
+/* Active Spotlight Animation */
 .prize-table tr.active td {
-  background: #e8c94a;
-  transition: background 0.2s ease;
+  background: var(--active-highlight);
+  color: #000000;
+  border-color: #000000;
+  box-shadow: 0 0 16px var(--active-glow);
+  transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 
 .prize-table tr.won td.winner-name {
-  color: var(--accent-red);
+  color: #000000;
+  font-weight: 900;
+}
+
+.prize-table tr.won-burst {
+  animation: popReveal 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popReveal {
+  0% { transform: scale(0.97); }
+  50% { transform: scale(1.025); }
+  100% { transform: scale(1); }
 }
 
 .prize-table td.winner-name.spinning {
   animation: flicker 0.08s linear infinite;
+  color: #2a3b4c;
 }
 
 @keyframes flicker {
   0% { opacity: 1; }
-  50% { opacity: 0.55; }
+  50% { opacity: 0.45; }
   100% { opacity: 1; }
 }
 
+/* Control Bar */
 .controls {
-  margin-top: 24px;
+  margin-top: clamp(6px, 1.2cqh, 16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
+  gap: clamp(8px, 1.5cqw, 20px);
+  flex-wrap: nowrap;
+  min-height: clamp(28px, 4cqh, 44px);
+  position: relative;
+  z-index: 30;
+}
+
+.status-wrap {
+  flex: 1;
+  min-width: 0;
 }
 
 .status {
-  font-size: 14px;
-  color: #223;
+  font-size: clamp(11px, 1cqw, 16px);
+  color: #1e293b;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
 }
 
 .buttons {
   display: flex;
-  gap: 12px;
+  gap: clamp(6px, 0.8cqw, 14px);
+  flex-shrink: 0;
 }
 
 .btn {
   border: none;
   border-radius: 6px;
-  padding: 12px 22px;
-  font-size: 15px;
+  padding: clamp(6px, 0.9cqh, 12px) clamp(12px, 1.4cqw, 24px);
+  font-size: clamp(11px, 1cqw, 16px);
   font-weight: 700;
   cursor: pointer;
   color: #fff;
-  transition: transform 0.05s ease, opacity 0.15s ease;
+  transition: transform 0.08s ease, opacity 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+  user-select: none;
 }
 
 .btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 .btn-primary {
   background: #1f3a5f;
+  box-shadow: 0 2px 8px rgba(31, 58, 95, 0.35);
 }
 
-.btn-accent {
-  background: var(--accent-red);
+.btn-primary:hover:not(:disabled) {
+  background: #284c7c;
+  box-shadow: 0 4px 14px rgba(31, 58, 95, 0.5);
 }
 
 .btn-outline {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.4);
   color: var(--text);
   border: 2px solid var(--text);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.75);
 }

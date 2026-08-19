@@ -1,90 +1,55 @@
-# Coding Conventions
+# Coding Conventions & Patterns
 
 **Analysis Date:** 2026-08-19
 
-## Naming Patterns
+## Code Style & Formatting
 
-**Files:**
-- lowercase/camelCase for JavaScript modules (`server.js`, `sheets.js`, `handlers.js`, `shuffle.js`)
-- Standard web asset names in `public/` (`index.html`, `app.js`, `style.css`, `background.png`)
-- UPPERCASE.md for documentation (`README.md`, `STACK.md`, `ARCHITECTURE.md`, etc.)
+**Module System:**
+- CommonJS (`require` / `module.exports`) across all backend files (`server.js`, `sheets.js`, `lib/*.js`, `api/**/*.js`).
+- Standard ES6+ in the browser (`public/app.js`) using native DOM APIs, Web Audio API, Canvas 2D, async/await, and arrow functions without transpilers.
 
-**Functions:**
-- camelCase for all functions (`getPutarPrizes`, `getDataParticipants`, `deleteDataRow`, `appendWinner`, `sessionStart`, `draw`, `participantsCount`, `renderRows`, `loadPrizeList`, `runDraws`, `animateReveal`, `withRetry`)
-- Descriptive verb prefixes for actions: `get*`, `delete*`, `append*`, `ensure*`, `load*`, `run*`, `set*`
+**Formatting Conventions:**
+- Indentation: 2 spaces.
+- Quotes: Double quotes (`"..."`) preferred for strings; template literals (`` `...` ``) for interpolation.
+- Semicolons: Explicitly used throughout JavaScript files.
 
-**Variables:**
-- camelCase for local variables and object properties (`winnerIndex`, `decoyPool`, `doorprizeName`, `winnerName`, `prizeBody`, `startBtn`)
-- UPPER_SNAKE_CASE for module-level constants and environment variables (`SPREADSHEET_ID`, `PUTAR_SHEET_NAME`, `DATA_SHEET_NAME`, `MENANG_SHEET_NAME`, `PRIZES_PER_SESSION`, `PAUSE_BETWEEN_DRAWS_MS`)
+## Naming Conventions
 
-**CSS Classes:**
-- kebab-case for CSS classes (`.stage`, `.content`, `.title-row`, `.table-wrap`, `.prize-table`, `.prize-name`, `.winner-name`, `.btn`, `.btn-primary`, `.btn-outline`)
-- State modifier classes appended directly (`.active`, `.won`, `.spinning`)
+- **Variables & Functions:** `camelCase` (e.g. `sessionStart`, `getDataParticipants`, `animateReveal`, `isPaused`).
+- **Constants & Environment Variables:** `UPPER_SNAKE_CASE` (e.g. `SPREADSHEET_ID`, `PRIZES_PER_SESSION`, `PAUSE_BETWEEN_DRAWS_MS`).
+- **DOM Element References:** Suffix or camelCase representing role (e.g. `startBtn`, `pauseBtn`, `statusEl`, `confettiCanvas`).
+- **CSS Selectors:** `kebab-case` (e.g. `.prize-table`, `.winner-name`, `.won-burst`, `.btn-outline`).
 
-## Code Style
+## Error Handling & Resilience Patterns
 
-**Formatting:**
-- 2-space indentation across JavaScript, HTML, CSS, and JSON
-- Semicolons required at statement ends
-- Double quotes (`"..."`) used predominantly in JavaScript and HTML attributes
-- Template literals (`` `...` ``) used for string interpolation
+### Backend
+1. **Controller-Level Try/Catch:** Every endpoint handler in `lib/handlers.js` wraps logic in `try { ... } catch (err) { console.error(err); res.status(500).json({ error: err.message }); }`.
+2. **Input Validation:** Required inputs (like `doorprize` name or non-empty participant list) check preconditions early and respond with HTTP 400 (`res.status(400).json({ error: "..." })`).
+3. **Transparent Retries on API Flakes:** Google API calls in `sheets.js` are wrapped in `withRetry(fn, retries = 2, delayMs = 400)` to survive transient network issues like `ECONNRESET` or socket hang-ups after cold idle periods.
+4. **Lazy Initialization:** The `MENANG` sheet is checked upon appending winners; if not found, it is automatically created with headers (`ensureMenangSheetExists`).
 
-**Linting / Formatting Tools:**
-- No automated ESLint or Prettier configuration in repository (consistent manual formatting maintained)
+### Frontend
+1. **User Status Feedback:** Errors caught during `fetch` requests are displayed directly to the operator in the `#status` banner (`setStatus("Error: " + err.message)`).
+2. **Button State Management:** Action buttons are disabled (`startBtn.disabled = true`) during active fetch and animation cycles to prevent double-clicking and race conditions.
+3. **Safe Audio Execution:** Audio context resumption and oscillator creation are wrapped in `try/catch` to avoid crashes on browsers with restrictive autoplay policies.
 
-## Import Organization
+## Frontend Patterns
 
-**Backend (CommonJS):**
-- Standard `require()` statements placed at top of files
-- Order:
-  1. External npm dependencies (e.g. `dotenv`, `express`, `googleapis`, `path`)
-  2. Internal local modules (e.g. `./lib/handlers`, `../sheets`, `./shuffle`)
-- Module exports use explicit `module.exports = { ... }` object syntax or direct function assignment (`module.exports = draw`)
-
-**Frontend:**
-- Vanilla browser JS loaded via standard `<script src="app.js"></script>` tag in `public/index.html` (no bundler/ESM imports)
-
-## Error Handling
-
-**Backend Strategy:**
-- Wrap entire controller function in `try { ... } catch (err) { ... }`
-- Log errors to stderr using `console.error(err)`
-- Return structured JSON responses with explicit HTTP status codes:
-  - `400 Bad Request` for missing parameters or empty data sheets
-  - `500 Internal Server Error` for unexpected server or API failures
-- Include informative error messages in JSON payload: `{ error: err.message }`
-
-**Google Sheets API Resilience:**
-- Helper wrapper `withRetry(fn, retries = 2, delayMs = 400)` in `sheets.js` handles transient Google API connection resets (`ECONNRESET`, socket hang up)
-- Fallback recovery in `appendWinner`: automatically provisions missing `MENANG` sheet on initial failure and retries write
-
-**Frontend Strategy:**
-- Async operations wrapped in `try ... catch ... finally`
-- Error strings displayed directly to users via `#status` element
-- Action buttons disabled during in-flight requests and re-enabled in `finally` blocks
-
-## Logging
-
-**Patterns:**
-- `console.log` used for startup announcements in `server.js` (`Doorprize app berjalan di http://localhost:${PORT}`)
-- `console.error(err)` used for capturing runtime exceptions in request handlers (`lib/handlers.js`)
-
-## Comments
-
-**When to Comment:**
-- Comments explain rationale and architectural design decisions (e.g. why `deleteDimension` is used instead of `values.clear`, why `withRetry` handles cold connection socket resets, how credentials differ between local dev and Vercel)
-- Inline comments explain timing and animation mechanics in `public/app.js`
-
-## Function & UI State Design
-
-**State Machine in Frontend:**
-- Explicit phase tracking in `public/app.js` via `phase` variable (`"idle"` -> `"ready"` -> `"drawing"` -> `"idle"`)
-- Multi-phase button handling: First click loads and displays prize pool; second click initiates sequential draws
-
-**Decoupled Handlers:**
-- Request handlers in `lib/handlers.js` accept standard Express `(req, res)` signature, making them 100% interoperable between Express routes and Vercel Serverless Functions
+1. **State Machine (`phase` & `isPaused`):**
+   - States: `idle` -> `ready` -> `drawing` (can transition to `paused` and back) -> `idle`.
+   - Polling loop with `await sleep(100)` during pause checks allows instant resumption without breaking loop indexing.
+2. **Dual-Pane Grid Division:**
+   - Table rows are automatically partitioned: indices `< total/2` render in `prizeBodyLeft`, remaining in `prizeBodyRight`.
+3. **Keyboard & Remote Presenter Shortcuts:**
+   - Global `keydown` listener binds:
+     - `Space` / `Enter`: Start draw or toggle pause.
+     - `P`: Toggle pause / resume.
+     - `F`: Toggle fullscreen mode.
+     - `M`: Toggle audio sound effects.
+4. **Zero-Dependency Synthesizer:**
+   - Built with native `AudioContext`, `OscillatorNode`, and `GainNode` with exponential decay envelopes, avoiding audio asset loading latency.
 
 ---
 
-*Convention analysis: 2026-08-19*
-*Update when patterns change*
+*Conventions analysis: 2026-08-19*
+*Update after establishing new patterns*

@@ -15,7 +15,7 @@
 
 **Environment:**
 - Node.js (v18.x / v20.x LTS recommended)
-- Browser environment for frontend (`public/app.js`) supporting standard DOM APIs, Fetch API, Fullscreen API, and Promises
+- Browser environment for frontend (`public/app.js`) supporting standard DOM APIs, Web Audio API, Canvas 2D API, Fetch API, Fullscreen API, and Promises
 
 **Package Manager:**
 - npm
@@ -49,7 +49,7 @@
 **Environment:**
 - Local: `.env` file (loaded via `dotenv`)
 - Production (Vercel): Environment variables configured in Vercel project dashboard
-- Example template: `.env.example` defining `SPREADSHEET_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `PORT`, `PUTAR_SHEET_NAME`, `DATA_SHEET_NAME`, `MENANG_SHEET_NAME`, and `PRIZES_PER_SESSION`
+- Example template: `.env.example` defining `SPREADSHEET_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `PORT`, `PUTAR_SHEET_NAME`, `DATA_SHEET_NAME`, `MENANG_SHEET_NAME`, and `PRIZES_PER_SESSION`
 
 **Build:**
 - `vercel.json` - Vercel deployment configuration specifying `framework: null`, `outputDirectory: "public"`, and region `sin1`
@@ -58,7 +58,7 @@
 
 **Development:**
 - Cross-platform: Windows, macOS, Linux with Node.js installed
-- Google Cloud Project with Google Sheets API enabled and Service Account key (`credentials/service-account.json`)
+- Google Cloud Project with Google Sheets API enabled and Service Account key (`credentials/service-account.json` or `GOOGLE_SERVICE_ACCOUNT_JSON`)
 
 **Production:**
 - Vercel Serverless Platform (using `api/` serverless functions and `public/` static hosting)

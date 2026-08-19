@@ -1,126 +1,104 @@
-# Architecture
+# Software Architecture
 
 **Analysis Date:** 2026-08-19
 
-## Pattern Overview
+## Architectural Pattern
 
-**Overall:** Hybrid Express / Serverless Web Application with Google Sheets as Data Backend
+**Dual Deployment Client-Server Architecture:**
+- **Presentation Layer (Frontend):** Zero-dependency Vanilla HTML5/CSS3/JavaScript SPA optimized for event stage displays and TV projection (`public/index.html`, `public/app.js`, `public/style.css`).
+- **Application & API Layer (Backend):** Decoupled request handlers (`lib/handlers.js`) with dual deployment entry points:
+  1. *Long-running Node/Express server* (`server.js`) for local development, on-premise event laptops, and Docker environments.
+  2. *Vercel Serverless Functions* (`api/draw.js`, `api/session/start.js`, `api/participants/count.js`) for serverless cloud deployment.
+- **Persistence & Integration Layer:** Google Sheets API client (`sheets.js`) with connection caching and retry logic.
 
-**Key Characteristics:**
-- **Dual-Runtime Architecture:** Works as a monolithic Express HTTP server locally (`server.js`) or as standalone serverless API functions on Vercel (`api/*.js`).
-- **Externalized Persistence:** All state and data storage reside in Google Sheets; no local or containerized database.
-- **Client-Orchestrated Sequential Execution:** The frontend UI orchestrates session initiation and step-by-step automated draw loops.
-- **Atomic Slot-Machine Reveal Pattern:** The server selects a winner and returns dummy decoys for UI animation while simultaneously deleting the winner from `DATA` and appending to `MENANG`.
+## System Layers & Boundaries
 
-## Layers
+```mermaid
+graph TD
+    subgraph Frontend [Presentation Layer - Browser Kiosk/Stage]
+        UI[index.html / style.css]
+        AppJS[app.js Controller & State Engine]
+        AudioSynth[Web Audio API Synthesizer]
+        Confetti[2D Canvas Confetti Engine]
+        AppJS --> UI
+        AppJS --> AudioSynth
+        AppJS --> Confetti
+    end
 
-**Presentation Layer (Frontend):**
-- Purpose: Render visual stage, slot machine spinning animation, fullscreen toggle, and draw controls
-- Files: `public/index.html`, `public/style.css`, `public/app.js`
-- Depends on: Backend REST API endpoints (`/api/session/start`, `/api/draw`, `/api/participants/count`)
+    subgraph API [Backend API Layer]
+        Express[server.js - Express 4]
+        Vercel[api/* - Vercel Serverless Functions]
+        Handlers[lib/handlers.js - Business Logic]
+        Shuffle[lib/shuffle.js - Fisher-Yates Randomizer]
+        Express --> Handlers
+        Vercel --> Handlers
+        Handlers --> Shuffle
+    end
 
-**API / Routing Layer:**
-- Purpose: Expose HTTP endpoints to frontend, parse requests, handle responses and HTTP error status codes
-- Files:
-  - Local runtime: `server.js`
-  - Vercel serverless runtime: `api/session/start.js`, `api/draw.js`, `api/participants/count.js`
-- Depends on: Handler Layer (`lib/handlers.js`)
+    subgraph Integration [Persistence & Google API Layer]
+        Sheets[sheets.js - Google Sheets Client]
+        GoogleAuth[GoogleAuth Service Account]
+        GoogleAPI[Google Sheets API v4]
+        Handlers --> Sheets
+        Sheets --> GoogleAuth
+        Sheets --> GoogleAPI
+    end
 
-**Business Logic / Handler Layer:**
-- Purpose: Coordinate prize sampling, random winner selection, decoy generation, and data mutations
-- Files: `lib/handlers.js`, `lib/shuffle.js`
-- Depends on: Data Access Layer (`sheets.js`)
-- Used by: API / Routing Layer
+    AppJS -- "HTTP / Fetch (/api/*)" --> Express
+    AppJS -- "HTTP / Fetch (/api/*)" --> Vercel
+```
 
-**Data Access Layer:**
-- Purpose: Direct communication with Google Sheets API v4, handling authentication, row reading, row deletion, and record appending
-- Files: `sheets.js`
-- Depends on: `googleapis` package and Google Sheets API
+## Data Flow & Lifecycle
 
-## Data Flow
+### 1. Sesi Baru / Session Initialization (`GET /api/session/start`)
+1. User clicks "Mulai Undian" or presses Space/Enter from idle state.
+2. Frontend calls `/api/session/start`.
+3. `sessionStart` handler calls `getPutarPrizes()` in `sheets.js`.
+4. `getPutarPrizes()` queries Google Sheets (`PUTAR!A2:A100000`).
+5. If prize count exceeds `PRIZES_PER_SESSION` (default: 10), prizes are randomly sampled using Fisher-Yates shuffle in `lib/shuffle.js`.
+6. Frontend receives `{ prizes: [...] }`, initializes local state `session`, and renders the dual-pane table with rows split 5 on the left pane and 5 on the right pane.
 
-**1. Session Start (`GET /api/session/start`):**
-1. User clicks "Mulai Undian" in `public/app.js` (phase: `idle`).
-2. Client calls `GET /api/session/start`.
-3. Handler (`sessionStart` in `lib/handlers.js`) calls `getPutarPrizes()` in `sheets.js`.
-4. `sheets.js` queries column A of the `PUTAR` sheet via Google Sheets API.
-5. If prize count exceeds `PRIZES_PER_SESSION` (default 10), `shuffle()` selects 10 random prizes.
-6. Server returns JSON `{ prizes: [...] }`.
-7. Client renders table rows with prize names and placeholder winner text `?????` (phase: `ready`).
+### 2. Live Draw Cycle (`POST /api/draw`)
+For each item in the session sequentially:
+1. Frontend checks `isPaused` flag (pausing gracefully if operator pressed Pause or `P`/Space).
+2. Frontend marks the active table row as `.active` and winner cell as `.spinning`.
+3. Frontend dispatches `POST /api/draw` with `{ doorprize: "..." }`.
+4. `draw` handler:
+   - Queries current participants from `DATA!A2:A100000` (`getDataParticipants`).
+   - Randomly picks one winner index via `Math.random()`.
+   - Generates decoy pool (up to 20 random other participants) for visual slot-machine animation.
+   - Executes parallel database updates via `Promise.all`:
+     - `deleteDataRow(winner.row)`: Deletes participant row from `DATA` via `deleteDimension`.
+     - `appendWinner(doorprize, winner.name)`: Appends record with timestamp to `MENANG`.
+   - Returns `{ winner, decoys, remaining }`.
+5. Frontend executes `animateReveal()`:
+   - Rapidly cycles decoy names in the DOM cell with deceleration (16 ticks).
+   - Generates per-tick mechanical clicking SFX via Web Audio API oscillator.
+6. Final winner name settles in the cell; row highlights with gold burst animation (`.won-burst`) and plays celebration chime (`playTada()`).
+7. Brief pause (`PAUSE_BETWEEN_DRAWS_MS = 300ms`) before next item.
 
-**2. Draw Execution (`POST /api/draw`):**
-1. User clicks "Mulai Undian" in `public/app.js` (phase: `ready`).
-2. Client iterates through each prize in `session` array sequentially:
-   a. Sets row to active/spinning status.
-   b. Calls `POST /api/draw` with `{ doorprize: prizeName }`.
-   c. Handler (`draw` in `lib/handlers.js`) calls `getDataParticipants()` from `sheets.js`.
-   d. A random participant is picked (`Math.floor(Math.random() * participants.length)`).
-   e. Up to 20 random decoy names are sampled for animation.
-   f. Server executes `Promise.all` in parallel:
-      - `deleteDataRow(winner.row)`: Removes winner row from `DATA` sheet via `deleteDimension`.
-      - `appendWinner(doorprize, winner.name)`: Appends winner details to `MENANG` sheet (creating sheet if not exists).
-   g. Server responds with `{ winner: winner.name, decoys: [...], remaining: N }`.
-   h. Client runs `animateReveal` easing countdown (~2s delay simulation) and displays the winner in bold red text.
-   i. Client pauses for 200ms (`PAUSE_BETWEEN_DRAWS_MS`) before advancing to the next prize.
-3. Session completes; UI updates status text to completed.
+### 3. Grand Finale Celebration
+1. Upon completing all session prizes, `triggerConfetti()` initializes 160 animated 2D canvas particles with physics (velocity, gravity, drag, rotation, opacity decay).
+2. Multi-chord triumphant victory fanfare plays through Web Audio API (`playCelebration()`).
+3. UI resets phase to `idle` with button labeled "Sesi Baru".
 
-## Key Abstractions
+## Core Abstractions & Modules
 
-**Handlers (`lib/handlers.js`):**
-- Purpose: Pure Express-compatible request handlers (`(req, res) => Promise<void>`) reusable across both Express app and Vercel serverless functions.
-- Functions: `sessionStart`, `draw`, `participantsCount`.
-
-**Sheets Service (`sheets.js`):**
-- Purpose: Low-level client interface for Google Sheets operations with integrated retry logic and cached sheet metadata.
-- Functions: `getPutarPrizes`, `getDataParticipants`, `deleteDataRow`, `appendWinner`, `ensureMenangSheetExists`, `withRetry`.
-
-**Array Shuffler (`lib/shuffle.js`):**
-- Purpose: Fisher-Yates array shuffling utility for unbiased randomization.
-- Functions: `shuffle(arr)`.
+- **`lib/handlers.js`:** Pure HTTP controller handlers decoupled from Express server instances. Exported methods (`sessionStart`, `draw`, `participantsCount`) accept `(req, res)` signature compatible with both Express and Vercel serverless functions.
+- **`lib/shuffle.js`:** In-place Fisher-Yates shuffle implementation creating a non-mutating copy of arrays.
+- **`sheets.js`:** Encapsulated Google Sheets data layer providing retry wrappers (`withRetry`), metadata caching (`getSheetIdMap`), dimension deletion (`deleteDataRow`), and automatic schema provisioning (`ensureMenangSheetExists`).
+- **`public/app.js`:** Single-file frontend application containing state machine (`phase`: idle, ready, drawing, paused), keyboard event dispatcher, zero-dependency Web Audio synthesizers (sine/triangle oscillators), and 60fps canvas confetti particle simulation.
 
 ## Entry Points
 
-**Local Server Entry:**
-- Location: `server.js`
-- Invocation: `npm start` / `node server.js`
-- Responsibilities: Configure dotenv, initialize Express, attach static middleware for `public/`, mount routes, start HTTP listener on port.
-
-**Vercel Serverless Function Entries:**
-- Locations:
-  - `api/session/start.js` -> `GET /api/session/start`
-  - `api/draw.js` -> `POST /api/draw`
-  - `api/participants/count.js` -> `GET /api/participants/count`
-- Invocation: Direct HTTP request routed by Vercel platform.
-
-**Client Web Entry:**
-- Location: `public/index.html` (loaded in browser)
-- Scripts: `public/app.js` executing on page load.
-
-## Error Handling
-
-**Backend Strategy:**
-- Wrap handler logic in `try ... catch` blocks in `lib/handlers.js`.
-- Log errors to server console (`console.error(err)`).
-- Return standard JSON error responses: `res.status(500).json({ error: err.message })` or `res.status(400).json({ error: "..." })`.
-
-**Google API Resilience:**
-- `withRetry` wrapper in `sheets.js` retries requests up to 2 times on transient connection drops (e.g. idle socket resets).
-- Dynamic fallback in `appendWinner`: if appending to `MENANG` fails because the sheet doesn't exist, `ensureMenangSheetExists()` is triggered and the append is retried.
-
-**Frontend Strategy:**
-- All async fetch calls in `public/app.js` are wrapped in `try ... catch ... finally` blocks.
-- Error messages are displayed directly in the UI status indicator (`#status`).
-- Buttons are re-enabled in `finally` blocks to prevent permanently locked UI states.
-
-## Cross-Cutting Concerns
-
-**Environment Configuration:**
-- Managed via `process.env` accessed uniformly across `sheets.js`, `server.js`, and `lib/handlers.js`.
-
-**CORS & Static Serving:**
-- Static assets and APIs are served from the same origin under both local Express and Vercel hosting, avoiding cross-origin complexity.
+- **Local Server Entry Point:** `server.js` (`npm start` or `node server.js`)
+- **Serverless API Entry Points:**
+  - `api/session/start.js`
+  - `api/draw.js`
+  - `api/participants/count.js`
+- **Frontend Entry Point:** `public/index.html` (served statically at root `/`)
 
 ---
 
 *Architecture analysis: 2026-08-19*
-*Update when major patterns change*
+*Update after structural changes*

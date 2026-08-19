@@ -1,86 +1,59 @@
-# Testing Patterns
+# Testing Strategy & Patterns
 
 **Analysis Date:** 2026-08-19
 
-## Test Framework
+## Current Testing Landscape
 
-**Runner:**
-- None configured in repository. There are currently no automated unit, integration, or end-to-end tests configured in `package.json`.
+**Status:**
+- **Automated Test Framework:** None configured (`package.json` contains no test runner or script).
+- **Unit / Integration Tests:** None present in repository.
+- **CI/CD Test Pipeline:** None configured.
 
-**Assertion Library:**
-- None configured
+## Manual Testing & Verification Workflow
 
-**Run Commands:**
-- Currently `package.json` only contains `"start": "node server.js"`.
+Currently, testing is performed manually through end-to-end operational checks:
 
-## Current Verification Approach
+### 1. Environment & Connectivity Verification
+- Confirm `.env` has valid `SPREADSHEET_ID` and credentials (`GOOGLE_APPLICATION_CREDENTIALS` or `GOOGLE_SERVICE_ACCOUNT_JSON`).
+- Verify Google Sheet contains sheets `PUTAR` and `DATA` with sample data.
+- Run local server with `npm start` and verify terminal logs `Doorprize app berjalan di http://localhost:3000`.
 
-**Manual Verification:**
-1. **Local Server Execution:**
-   ```bash
-   npm start
-   ```
-2. **Interactive UI Testing:**
-   - Open browser at `http://localhost:3000`
-   - Test "Layar Penuh" button (activates browser Fullscreen API)
-   - Click "Mulai Undian" to fetch prizes from `PUTAR`
-   - Click "Mulai Undian" second time to run the animated draw loop
-   - Verify that names spin in slot-machine effect and reveal winners
-   - Check Google Sheets:
-     - Verify winner is recorded in `MENANG` tab
-     - Verify winner is removed from `DATA` tab without leaving blank rows
+### 2. Sesi Baru & Prize Population
+- Navigate to `http://localhost:3000`.
+- Click "Mulai Undian" (or press Space).
+- Verify 10 doorprizes are fetched from `PUTAR` and populated across Left Pane (1-5) and Right Pane (6-10).
 
-## Recommended Testing Architecture
+### 3. Draw Animation & Winner Selection
+- Click "Mulai Undian" to begin the drawing phase.
+- Verify active row highlights in neon gold with `.spinning` decoy animation.
+- Verify per-tick audio clicks (`playTick`) and winner fanfare (`playTada`).
+- Verify winner row transitions to gold border with checkmark icon and burst animation (`.won-burst`).
+- Check Google Sheets: Verify the winner is deleted from `DATA` and added to `MENANG` with timestamp.
 
-When adding test coverage to this codebase, the following pattern is recommended:
+### 4. Interactive Controls & Pause Functionality
+- While drawing, click "⏸️ Jeda" or press `P`/`Space`.
+- Verify the draw pauses immediately after the current winner reveals or between items.
+- Verify status text indicates pause state and button turns orange ("▶️ Lanjut").
+- Click "▶️ Lanjut" or press `P`/`Space` and verify the draw seamlessly resumes where it left off.
+- Test "Layar Penuh" (`F`) and "Toggle Suara" (`M`) controls.
 
-**Framework Selection:**
-- Runner: Node.js native test runner (`node --test`) or `jest` / `vitest`
-- Assertions: `node:assert` or Jest/Vitest matchers
+### 5. Grand Finale
+- Verify all 10 prizes complete successfully.
+- Verify 2D canvas confetti explodes across the screen.
+- Verify grand celebration fanfare chords play (`playCelebration`).
 
-**Directory Structure:**
-```
-doorprize-app/
-├── lib/
-│   ├── handlers.js
-│   ├── handlers.test.js      # Unit tests for sessionStart, draw, count
-│   ├── shuffle.js
-│   └── shuffle.test.js       # Unit tests for randomization & distribution
-├── tests/
-│   ├── integration/
-│   │   └── sheets.test.js    # Mocked Google Sheets API tests
-│   └── e2e/
-│       └── flow.test.js      # End-to-end simulation
-```
+## Recommended Testing Strategy for Future Milestones
 
-**Unit Test Example (Shuffle):**
-```javascript
-const { describe, it } = require("node:test");
-const assert = require("node:assert");
-const { shuffle } = require("./lib/shuffle");
-
-describe("shuffle()", () => {
-  it("should preserve all original elements", () => {
-    const input = ["Prize A", "Prize B", "Prize C"];
-    const output = shuffle(input);
-    assert.strictEqual(output.length, input.length);
-    assert.deepStrictEqual([...output].sort(), [...input].sort());
-  });
-
-  it("should not mutate the original array in place", () => {
-    const input = [1, 2, 3, 4, 5];
-    const copy = [...input];
-    shuffle(input);
-    assert.deepStrictEqual(input, copy);
-  });
-});
-```
-
-**Mocking Google Sheets API:**
-- For `sheets.js` and `lib/handlers.js`, mock the `googleapis` sheets client to avoid making live network requests or mutating real spreadsheets during tests.
-- Verify that `deleteDataRow` correctly passes 0-indexed bounds `[row - 1, row]` to `deleteDimension`.
+1. **Unit Testing Framework:**
+   - Recommend adding **Jest** or **Vitest** for fast Node.js unit testing.
+   - Target pure modules like `lib/shuffle.js` (Fisher-Yates distribution uniformity and array immutability tests).
+2. **API Integration Testing with Mocks:**
+   - Mock `googleapis` sheet responses to test `lib/handlers.js` (`sessionStart`, `draw`, `participantsCount`) without querying live Google APIs.
+   - Test edge cases: empty `PUTAR` sheet, empty `DATA` sheet, single remaining participant, missing `doorprize` payload.
+3. **End-to-End Browser Testing:**
+   - Playwright or Cypress for headless browser automation verifying state transitions (`idle` -> `ready` -> `drawing` -> `paused` -> `idle`) and keyboard shortcuts.
 
 ---
 
 *Testing analysis: 2026-08-19*
-*Update when test patterns change*
+*Update after adding test suites or frameworks*

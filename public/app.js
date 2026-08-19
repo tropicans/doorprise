@@ -3,6 +3,7 @@ const prizeBodyLeft = document.getElementById("prize-body-left");
 const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
+const pauseBtn = document.getElementById("pause-btn");
 const soundBtn = document.getElementById("sound-btn");
 const statusEl = document.getElementById("status");
 const confettiCanvas = document.getElementById("confetti-canvas");
@@ -10,18 +11,36 @@ const confettiCanvas = document.getElementById("confetti-canvas");
 // State
 const PAUSE_BETWEEN_DRAWS_MS = 300;
 let session = []; // [{ prize, winner }]
-let phase = "idle"; // idle -> ready (list shown) -> drawing -> idle
+let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
+let isPaused = false;
 let soundEnabled = true;
 
 // ---------------------------------------------------------------------------
 // Web Audio API Synthesizer (Zero-dependency SFX)
 // ---------------------------------------------------------------------------
 let audioCtx = null;
+let masterGain = null;
+let compressor = null;
 
 function getAudioContext() {
   if (!audioCtx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx) audioCtx = new AudioCtx();
+    if (AudioCtx) {
+      audioCtx = new AudioCtx();
+      // Compressor to avoid harsh clipping / distortion at elevated gains
+      compressor = audioCtx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
+      compressor.knee.setValueAtTime(30, audioCtx.currentTime);
+      compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+      compressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+      compressor.release.setValueAtTime(0.25, audioCtx.currentTime);
+
+      masterGain = audioCtx.createGain();
+      masterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+
+      masterGain.connect(compressor);
+      compressor.connect(audioCtx.destination);
+    }
   }
   if (audioCtx && audioCtx.state === "suspended") {
     audioCtx.resume();
@@ -29,21 +48,26 @@ function getAudioContext() {
   return audioCtx;
 }
 
+function getAudioDestination() {
+  return masterGain || (audioCtx ? audioCtx.destination : null);
+}
+
 function playTick() {
   if (!soundEnabled) return;
   try {
     const ctx = getAudioContext();
-    if (!ctx) return;
+    const dest = getAudioDestination();
+    if (!ctx || !dest) return;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(480 + Math.random() * 120, ctx.currentTime);
-    gain.gain.setValueAtTime(0.06, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.04);
+    osc.frequency.setValueAtTime(520 + Math.random() * 120, ctx.currentTime);
+    gain.gain.setValueAtTime(0.24, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(dest);
     osc.start();
-    osc.stop(ctx.currentTime + 0.045);
+    osc.stop(ctx.currentTime + 0.05);
   } catch (_) {}
 }
 
@@ -51,7 +75,8 @@ function playTada() {
   if (!soundEnabled) return;
   try {
     const ctx = getAudioContext();
-    if (!ctx) return;
+    const dest = getAudioDestination();
+    if (!ctx || !dest) return;
     const now = ctx.currentTime;
     const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
     notes.forEach((freq, i) => {
@@ -60,12 +85,12 @@ function playTada() {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, now + i * 0.06);
       gain.gain.setValueAtTime(0, now + i * 0.06);
-      gain.gain.linearRampToValueAtTime(0.12, now + i * 0.06 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.38);
+      gain.gain.linearRampToValueAtTime(0.35, now + i * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.42);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(dest);
       osc.start(now + i * 0.06);
-      osc.stop(now + i * 0.06 + 0.4);
+      osc.stop(now + i * 0.06 + 0.45);
     });
   } catch (_) {}
 }
@@ -74,7 +99,8 @@ function playCelebration() {
   if (!soundEnabled) return;
   try {
     const ctx = getAudioContext();
-    if (!ctx) return;
+    const dest = getAudioDestination();
+    if (!ctx || !dest) return;
     const now = ctx.currentTime;
     const chords = [
       { delay: 0.0, freqs: [523.25, 659.25, 783.99], dur: 0.25 },
@@ -88,10 +114,10 @@ function playCelebration() {
         const gain = ctx.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(freq, now + c.delay);
-        gain.gain.setValueAtTime(0.08, now + c.delay);
+        gain.gain.setValueAtTime(0.25, now + c.delay);
         gain.gain.exponentialRampToValueAtTime(0.001, now + c.delay + c.dur);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(dest);
         osc.start(now + c.delay);
         osc.stop(now + c.delay + c.dur + 0.05);
       });
@@ -249,12 +275,39 @@ async function loadPrizeList() {
   }
 }
 
+function togglePause() {
+  if (phase !== "drawing" && phase !== "paused") return;
+  isPaused = !isPaused;
+  if (isPaused) {
+    phase = "paused";
+    pauseBtn.textContent = "▶️ Lanjut";
+    pauseBtn.className = "btn btn-warning";
+    setStatus("⏸️ Undian dijeda. Klik \"Lanjut\" (atau tekan P/Spasi) untuk melanjutkan.");
+  } else {
+    phase = "drawing";
+    pauseBtn.textContent = "⏸️ Jeda";
+    pauseBtn.className = "btn btn-outline";
+  }
+}
+
 async function runDraws() {
   startBtn.disabled = true;
+  pauseBtn.style.display = "inline-flex";
+  pauseBtn.textContent = "⏸️ Jeda";
+  pauseBtn.className = "btn btn-outline";
+  isPaused = false;
   phase = "drawing";
 
   try {
     for (let i = 0; i < session.length; i++) {
+      // Check if paused before starting this item
+      if (isPaused) {
+        setStatus(`⏸️ Undian dijeda (${i}/${session.length} selesai). Klik "Lanjut" (atau tekan P/Spasi) untuk meneruskan.`);
+        while (isPaused) {
+          await sleep(100);
+        }
+      }
+
       renderRows(i);
       setStatus(`Mengundi (${i + 1}/${session.length}): ${session[i].prize} ...`);
 
@@ -282,6 +335,14 @@ async function runDraws() {
         wonRow.classList.add("won-burst");
       }
 
+      // Check if paused after revealing item
+      if (isPaused) {
+        setStatus(`⏸️ Undian dijeda (${i + 1}/${session.length} selesai). Klik "Lanjut" (atau tekan P/Spasi) untuk meneruskan.`);
+        while (isPaused) {
+          await sleep(100);
+        }
+      }
+
       if (i < session.length - 1) {
         await sleep(PAUSE_BETWEEN_DRAWS_MS);
       }
@@ -300,6 +361,8 @@ async function runDraws() {
     startBtn.textContent = "Ulangi Undian";
   } finally {
     startBtn.disabled = false;
+    pauseBtn.style.display = "none";
+    isPaused = false;
   }
 }
 
@@ -332,6 +395,10 @@ function animateReveal(cell, decoys, finalName) {
 // ---------------------------------------------------------------------------
 // Controls & Presenter Keyboard Shortcuts
 // ---------------------------------------------------------------------------
+pauseBtn.addEventListener("click", () => {
+  togglePause();
+});
+
 soundBtn.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
   soundBtn.textContent = soundEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
@@ -358,8 +425,15 @@ document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
   if (e.code === "Space" || e.code === "Enter") {
     e.preventDefault();
-    if (!startBtn.disabled) {
+    if (phase === "drawing" || phase === "paused") {
+      togglePause();
+    } else if (!startBtn.disabled) {
       startBtn.click();
+    }
+  } else if (e.key === "p" || e.key === "P") {
+    e.preventDefault();
+    if (phase === "drawing" || phase === "paused") {
+      togglePause();
     }
   } else if (e.key === "f" || e.key === "F") {
     e.preventDefault();

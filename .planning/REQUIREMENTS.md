@@ -9,19 +9,19 @@ Requirements for Milestone v1.2 (UI, Audio & Live UX Polish). Each maps to roadm
 
 ### UI & Accessibility Polish
 
-- [ ] **UIX-01**: Operator dapat mengklik tombol `Undi Ulang` dengan area sentuh minimal `44px × 44px` yang terpisah rapi dari teks pemenang dan memiliki label/tooltip jelas bahwa pemenang lama digugurkan
-- [ ] **UIX-02**: Nama pemenang yang panjang tetap terbaca jelas di layar panggung/proyektor tanpa terpotong fatal (`ellipsis`) oleh lebar kolom atau tombol inline
-- [ ] **UIX-03**: Tampilan `3:4` dan mobile (`<= 760px`) menyatu tanpa celah ganda antar-pane, animasi `vipPulse` diganti atau didokumentasikan sesuai aturan motion, state awal jujur tanpa placeholder `Doorprize 1..10` sebelum data dimuat, dan aset tak terpakai (`public/background.png`) dibersihkan
+- [x] **UIX-01**: Operator dapat mengklik tombol `Undi Ulang` dengan area sentuh minimal `44px × 44px` yang terpisah rapi dari teks pemenang dan memiliki label/tooltip jelas bahwa pemenang lama digugurkan
+- [x] **UIX-02**: Nama pemenang yang panjang tetap terbaca jelas di layar panggung/proyektor tanpa terpotong fatal (`ellipsis`) oleh lebar kolom atau tombol inline
+- [x] **UIX-03**: Tampilan `3:4` dan mobile (`<= 760px`) menyatu tanpa celah ganda antar-pane, animasi `vipPulse` diganti atau didokumentasikan sesuai aturan motion, state awal jujur tanpa placeholder `Doorprize 1..10` sebelum data dimuat, dan aset tak terpakai (`public/background.png`) dibersihkan
 
 ### Audio Synthesizer & Persistence
 
-- [ ] **AUD-01**: Efek audio `playCelebration()` memiliki harmoni dan bobot panggung yang kaya (campuran waveform/bass/fanfare) dengan penyelarasan gain dan compressor agar tidak mengalami *pumping*
-- [ ] **AUD-02**: Operator dapat mengatur volume SFX dan status mute (`Suara: ON/OFF`) yang tersimpan di `localStorage`, serta shortcut `M` menangani `AudioContext.resume()` dengan aman tanpa error
+- [x] **AUD-01**: Efek audio `playCelebration()` memiliki harmoni dan bobot panggung yang kaya (campuran waveform/bass/fanfare) dengan penyelarasan gain dan compressor agar tidak mengalami *pumping*
+- [x] **AUD-02**: Operator dapat mengatur volume SFX dan status mute (`Suara: ON/OFF`) yang tersimpan di `localStorage`, serta shortcut `M` menangani `AudioContext.resume()` dengan aman tanpa error
 
 ### Live UX & Keyboard Safety
 
-- [ ] **UX-01**: Seluruh konfirmasi destruktif (`Undi Ulang`, `Reset`) menggunakan modal konfirmasi inline gelap di dalam `.stage` yang mendukung tombol `Escape`, trap focus, dan tidak memutus mode Fullscreen
-- [ ] **UX-02**: Listener keyboard global (`Space`/`Enter`) tidak mencegat tombol lain yang sedang difokuskan (`Tab`), `confettiCanvas` mendukung HiDPI (`devicePixelRatio`), dan mode VIP menampilkan indikator menunggu saat request `/api/draw` berlangsung
+- [x] **UX-01**: Seluruh konfirmasi destruktif (`Undi Ulang`, `Reset`) menggunakan modal konfirmasi inline gelap di dalam `.stage` yang mendukung tombol `Escape`, trap focus, dan tidak memutus mode Fullscreen
+- [x] **UX-02**: Listener keyboard global (`Space`/`Enter`) tidak mencegat tombol lain yang sedang difokuskan (`Tab`), `confettiCanvas` mendukung HiDPI (`devicePixelRatio`), dan mode VIP menampilkan indikator menunggu saat request `/api/draw` berlangsung
 
 ## v2 Requirements
 
@@ -47,13 +47,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| UIX-01 | Phase 5 | Pending |
-| UIX-02 | Phase 5 | Pending |
-| UIX-03 | Phase 5 | Pending |
-| AUD-01 | Phase 6 | Pending |
-| AUD-02 | Phase 6 | Pending |
-| UX-01 | Phase 7 | Pending |
-| UX-02 | Phase 7 | Pending |
+| UIX-01 | Phase 5 | Complete |
+| UIX-02 | Phase 5 | Complete |
+| UIX-03 | Phase 5 | Complete |
+| AUD-01 | Phase 6 | Complete |
+| AUD-02 | Phase 6 | Complete |
+| UX-01 | Phase 7 | Complete |
+| UX-02 | Phase 7 | Complete |
 
 **Coverage:**
 

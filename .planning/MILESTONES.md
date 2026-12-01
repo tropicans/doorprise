@@ -1,5 +1,17 @@
 # Milestones
 
+## v1.2 UI, Audio & Live UX Polish (Shipped: 2026-12-01)
+
+**Phases completed:** 3 phases (Phases 5–7), 3 plans
+
+**Key accomplishments:**
+
+- Accessible `44px × 44px` `Undi Ulang` touch targets, full-legibility multi-line long winner names, seamless `3:4`/mobile single-column pane layout, static `.btn-danger` ring, honest initial idle state, and removal of unused `public/background.png`.
+- Upgraded `playCelebration()` with layered sine bass + triangle fanfare, tuned `DynamicsCompressor` to prevent pumping, persistent mute & volume slider in `localStorage`, and safe `AudioContext.resume()` on `M` shortcut.
+- Dark inline `.stage` confirmation modal replacing `window.confirm()` (Fullscreen-safe, `Escape`, focus trap), `Tab`-safe `Space`/`Enter` keyboard handling, HiDPI `confettiCanvas`, and VIP `"Menyimpan..."` loading state.
+
+---
+
 ## v1.1 Live Event & Multi-Screen Enhancements (Shipped: 2026-12-01)
 
 **Phases completed:** 4 phases, 4 plans, 9 tasks

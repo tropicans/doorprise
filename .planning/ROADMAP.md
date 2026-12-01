@@ -3,7 +3,7 @@
 ## Milestones
 
 - ✅ **v1.1 Live Event & Multi-Screen Enhancements** - Phases 1-4 (shipped 2026-12-01)
-- 🚧 **v1.2 UI, Audio & Live UX Polish** - Phases 5-7 (in progress)
+- ✅ **v1.2 UI, Audio & Live UX Polish** - Phases 5-7 (shipped 2026-12-01)
 
 ## Phases
 
@@ -21,9 +21,9 @@
 
 **Milestone Goal:** Memperbaiki seluruh temuan audit UI, Audio, aksesibilitas, dan keandalan UX panggung agar aplikasi siap digunakan tanpa hambatan saat acara live.
 
-- [ ] **Phase 5: UI, Layout & Visual Hygiene** - Accessible 44px `Undi Ulang` touch targets, full-legibility long winner names, seamless 3:4/mobile layout, honest initial state, and unused asset cleanup
-- [ ] **Phase 6: Audio Synthesizer & Persistence** - Rich balanced `playCelebration()` stage fanfare, volume/mute `localStorage` persistence, and safe `AudioContext.resume()` on `M` shortcut
-- [ ] **Phase 7: Live UX, Modal Confirmation & Keyboard Safety** - Dark inline `.stage` confirmation modal (Fullscreen-safe + `Escape`), `Tab`-safe keyboard handling, HiDPI `confettiCanvas`, and VIP draw loading indicator
+- [x] **Phase 5: UI, Layout & Visual Hygiene** - Accessible 44px `Undi Ulang` touch targets, full-legibility long winner names, seamless 3:4/mobile layout, honest initial state, and unused asset cleanup (completed 2026-12-01)
+- [x] **Phase 6: Audio Synthesizer & Persistence** - Rich balanced `playCelebration()` stage fanfare, volume/mute `localStorage` persistence, and safe `AudioContext.resume()` on `M` shortcut (completed 2026-12-01)
+- [x] **Phase 7: Live UX, Modal Confirmation & Keyboard Safety** - Dark inline `.stage` confirmation modal (Fullscreen-safe + `Escape`), `Tab`-safe keyboard handling, HiDPI `confettiCanvas`, and VIP draw loading indicator (completed 2026-12-01)
 
 ## Phase Details
 

@@ -404,6 +404,30 @@ button:disabled,
   flex-wrap: wrap;
 }
 
+.sound-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 6px;
+  border-radius: var(--radius-control);
+  background-color: var(--surface-stage);
+  border: 1px solid var(--border-structural);
+}
+
+.sound-group .btn-outline {
+  border: none;
+  min-height: 42px;
+}
+
+.volume-slider {
+  width: clamp(58px, 5vw, 84px);
+  height: 24px;
+  margin: 0;
+  accent-color: var(--accent-primary);
+  cursor: pointer;
+}
+
 .buttons-primary {
   display: flex;
   align-items: center;

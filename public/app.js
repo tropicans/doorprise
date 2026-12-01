@@ -8,6 +8,7 @@ const modeBtn = document.getElementById("mode-btn");
 const resetBtn = document.getElementById("reset-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const soundBtn = document.getElementById("sound-btn");
+const volumeSlider = document.getElementById("volume-slider");
 const ratioBtn = document.getElementById("ratio-btn");
 const participantCountEl = document.getElementById("participant-count");
 const statusEl = document.getElementById("status");
@@ -21,11 +22,14 @@ const PAUSE_BETWEEN_DRAWS_MS = 300;
 const RATIO_MODES = ["auto", "3:1", "16:9", "3:4"];
 const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "3:4": "3:4" };
 const RATIO_STORAGE_KEY = "doorprize_ratio";
+const SOUND_ENABLED_STORAGE_KEY = "doorprize_sound_enabled";
+const SOUND_VOLUME_STORAGE_KEY = "doorprize_sound_volume";
 const SESSION_STORAGE_KEY = "doorprize_session_state";
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
 let isPaused = false;
 let soundEnabled = true;
+let soundVolume = 1.0;
 let currentRatioMode = "auto";
 let remainingParticipants = null;
 let drawMode = "auto"; // "auto" | "vip"
@@ -46,25 +50,53 @@ function getAudioContext() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
-      // Compressor to avoid harsh clipping / distortion at elevated gains
+      // Gentle compressor to avoid harsh clipping without audible pumping
       compressor = audioCtx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-12, audioCtx.currentTime);
-      compressor.knee.setValueAtTime(30, audioCtx.currentTime);
-      compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
-      compressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
-      compressor.release.setValueAtTime(0.25, audioCtx.currentTime);
+      compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+      compressor.knee.setValueAtTime(24, audioCtx.currentTime);
+      compressor.ratio.setValueAtTime(4, audioCtx.currentTime);
+      compressor.attack.setValueAtTime(0.01, audioCtx.currentTime);
+      compressor.release.setValueAtTime(0.2, audioCtx.currentTime);
 
       masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+      masterGain.gain.setValueAtTime(soundEnabled ? soundVolume : 0, audioCtx.currentTime);
 
       masterGain.connect(compressor);
       compressor.connect(audioCtx.destination);
     }
   }
   if (audioCtx && audioCtx.state === "suspended") {
-    audioCtx.resume();
+    audioCtx.resume().catch(() => {});
   }
   return audioCtx;
+}
+
+function applyAudioSettings() {
+  if (soundBtn) {
+    soundBtn.textContent = soundEnabled ? "Suara: ON" : "Suara: OFF";
+    soundBtn.setAttribute("aria-pressed", String(soundEnabled));
+  }
+  if (volumeSlider) {
+    volumeSlider.value = String(Math.round(soundVolume * 100));
+    volumeSlider.disabled = !soundEnabled;
+  }
+  if (masterGain && audioCtx) {
+    masterGain.gain.setTargetAtTime(soundEnabled ? soundVolume : 0, audioCtx.currentTime, 0.015);
+  }
+}
+
+function restoreAudioPreferences() {
+  try {
+    const savedEnabled = localStorage.getItem(SOUND_ENABLED_STORAGE_KEY);
+    if (savedEnabled === "false") soundEnabled = false;
+    else if (savedEnabled === "true") soundEnabled = true;
+
+    const savedVolume = parseFloat(localStorage.getItem(SOUND_VOLUME_STORAGE_KEY));
+    if (Number.isFinite(savedVolume)) {
+      soundVolume = Math.min(1, Math.max(0, savedVolume));
+    }
+  } catch (_) {}
+  applyAudioSettings();
 }
 
 function getAudioDestination() {
@@ -122,22 +154,39 @@ function playCelebration() {
     if (!ctx || !dest) return;
     const now = ctx.currentTime;
     const chords = [
-      { delay: 0.0, freqs: [523.25, 659.25, 783.99], dur: 0.25 },
-      { delay: 0.28, freqs: [587.33, 739.99, 880.0], dur: 0.25 },
-      { delay: 0.56, freqs: [659.25, 830.61, 987.77], dur: 0.3 },
-      { delay: 0.9, freqs: [783.99, 987.77, 1174.66, 1567.98], dur: 0.8 },
+      { delay: 0.0, bass: 130.81, freqs: [523.25, 659.25, 783.99], dur: 0.28 },
+      { delay: 0.26, bass: 146.83, freqs: [587.33, 739.99, 880.0], dur: 0.28 },
+      { delay: 0.52, bass: 164.81, freqs: [659.25, 830.61, 987.77], dur: 0.32 },
+      { delay: 0.84, bass: 196.0, freqs: [783.99, 987.77, 1174.66, 1567.98], dur: 0.95 },
     ];
     chords.forEach((c) => {
-      c.freqs.forEach((freq) => {
+      // Warm sine bass root for stage PA presence
+      const bassOsc = ctx.createOscillator();
+      const bassGain = ctx.createGain();
+      bassOsc.type = "sine";
+      bassOsc.frequency.setValueAtTime(c.bass, now + c.delay);
+      bassGain.gain.setValueAtTime(0.001, now + c.delay);
+      bassGain.gain.linearRampToValueAtTime(0.18, now + c.delay + 0.025);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, now + c.delay + c.dur);
+      bassOsc.connect(bassGain);
+      bassGain.connect(dest);
+      bassOsc.start(now + c.delay);
+      bassOsc.stop(now + c.delay + c.dur + 0.05);
+
+      // Triangle fanfare harmony with balanced per-voice gain to prevent compressor pumping
+      const voiceGainPeak = 0.14 / Math.sqrt(c.freqs.length / 3);
+      c.freqs.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + c.delay);
-        gain.gain.setValueAtTime(0.25, now + c.delay);
+        const voiceStart = now + c.delay + idx * 0.02;
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, voiceStart);
+        gain.gain.setValueAtTime(0.001, voiceStart);
+        gain.gain.linearRampToValueAtTime(voiceGainPeak, voiceStart + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + c.delay + c.dur);
         osc.connect(gain);
         gain.connect(dest);
-        osc.start(now + c.delay);
+        osc.start(voiceStart);
         osc.stop(now + c.delay + c.dur + 0.05);
       });
     });
@@ -1037,10 +1086,27 @@ pauseBtn.addEventListener("click", () => {
 
 soundBtn.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
-  soundBtn.textContent = soundEnabled ? "Suara: ON" : "Suara: OFF";
-  soundBtn.setAttribute("aria-pressed", String(soundEnabled));
-  if (soundEnabled) playTick();
+  try {
+    localStorage.setItem(SOUND_ENABLED_STORAGE_KEY, String(soundEnabled));
+  } catch (_) {}
+  applyAudioSettings();
+  if (soundEnabled) {
+    getAudioContext();
+    playTick();
+  }
 });
+
+if (volumeSlider) {
+  volumeSlider.addEventListener("input", () => {
+    const val = parseFloat(volumeSlider.value);
+    if (!Number.isFinite(val)) return;
+    soundVolume = Math.min(1, Math.max(0, val / 100));
+    try {
+      localStorage.setItem(SOUND_VOLUME_STORAGE_KEY, String(soundVolume));
+    } catch (_) {}
+    applyAudioSettings();
+  });
+}
 
 if (ratioBtn) {
   ratioBtn.addEventListener("click", () => {
@@ -1106,5 +1172,6 @@ document.addEventListener("keydown", (e) => {
 
 // Initial Placeholder Render & Startup Sync
 applyRatioMode(getInitialRatioMode());
+restoreAudioPreferences();
 fetchParticipantCount();
 restoreSessionState();

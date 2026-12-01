@@ -777,3 +777,61 @@ button:disabled,
     animation: none;
   }
 }
+
+/* Inline Confirmation Modal (Fullscreen-safe) */
+.confirm-modal[hidden] {
+  display: none;
+}
+
+.confirm-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-color: rgba(11, 13, 18, 0.82);
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--surface-stage);
+  border: 1px solid var(--border-structural);
+  border-radius: var(--radius-stage);
+  padding: 20px 24px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.confirm-title {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.confirm-message {
+  margin: 0 0 20px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn-danger-action {
+  background-color: var(--danger);
+  color: var(--bg-primary);
+  border: 1px solid var(--danger);
+  font-weight: 800;
+}
+
+.btn-danger-action:hover:not(:disabled) {
+  background-color: var(--danger-hover);
+  border-color: var(--danger-hover);
+}

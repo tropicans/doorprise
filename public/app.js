@@ -16,6 +16,11 @@ const statusBadgeEl = document.getElementById("status-badge");
 const emptyStateEl = document.getElementById("empty-state");
 const columnsWrapEl = document.getElementById("columns-wrap");
 const confettiCanvas = document.getElementById("confetti-canvas");
+const confirmModalEl = document.getElementById("confirm-modal");
+const confirmTitleEl = document.getElementById("confirm-title");
+const confirmMessageEl = document.getElementById("confirm-message");
+const confirmCancelBtn = document.getElementById("confirm-cancel-btn");
+const confirmOkBtn = document.getElementById("confirm-ok-btn");
 
 // State
 const PAUSE_BETWEEN_DRAWS_MS = 300;
@@ -194,17 +199,23 @@ function playCelebration() {
 }
 
 // ---------------------------------------------------------------------------
-// Confetti Particle Engine
+// Confetti Particle Engine (HiDPI-aware)
 // ---------------------------------------------------------------------------
 let confettiAnimationId = null;
 let particles = [];
+let confettiLogicalW = 2304;
+let confettiLogicalH = 768;
+let confettiDpr = 1;
 
 function resizeConfettiCanvas() {
   if (!confettiCanvas) return;
-  const nextW = confettiCanvas.offsetWidth || 2304;
-  const nextH = confettiCanvas.offsetHeight || 768;
-  if (confettiCanvas.width !== nextW) confettiCanvas.width = nextW;
-  if (confettiCanvas.height !== nextH) confettiCanvas.height = nextH;
+  confettiDpr = Math.min(window.devicePixelRatio || 1, 2);
+  confettiLogicalW = confettiCanvas.offsetWidth || 2304;
+  confettiLogicalH = confettiCanvas.offsetHeight || 768;
+  const targetW = Math.round(confettiLogicalW * confettiDpr);
+  const targetH = Math.round(confettiLogicalH * confettiDpr);
+  if (confettiCanvas.width !== targetW) confettiCanvas.width = targetW;
+  if (confettiCanvas.height !== targetH) confettiCanvas.height = targetH;
 }
 window.addEventListener("resize", resizeConfettiCanvas);
 resizeConfettiCanvas();
@@ -220,8 +231,8 @@ function triggerConfetti() {
 
   for (let i = 0; i < 160; i++) {
     particles.push({
-      x: confettiCanvas.width * (0.15 + Math.random() * 0.7),
-      y: confettiCanvas.height * 0.35 + Math.random() * 100,
+      x: confettiLogicalW * (0.15 + Math.random() * 0.7),
+      y: confettiLogicalH * 0.35 + Math.random() * 100,
       vx: (Math.random() - 0.5) * 16,
       vy: -Math.random() * 14 - 4,
       size: Math.random() * 10 + 6,
@@ -237,7 +248,8 @@ function triggerConfetti() {
   if (confettiAnimationId) cancelAnimationFrame(confettiAnimationId);
 
   function renderConfetti() {
-    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    ctx.setTransform(confettiDpr, 0, 0, confettiDpr, 0, 0);
+    ctx.clearRect(0, 0, confettiLogicalW, confettiLogicalH);
     let activeCount = 0;
 
     particles.forEach((p) => {
@@ -249,7 +261,7 @@ function triggerConfetti() {
       p.rotation += p.vRot;
       p.opacity -= 0.006;
 
-      if (p.opacity > 0 && p.y < confettiCanvas.height + 20) {
+      if (p.opacity > 0 && p.y < confettiLogicalH + 20) {
         activeCount++;
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -264,7 +276,7 @@ function triggerConfetti() {
     if (activeCount > 0) {
       confettiAnimationId = requestAnimationFrame(renderConfetti);
     } else {
-      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      ctx.clearRect(0, 0, confettiLogicalW, confettiLogicalH);
     }
   }
 
@@ -420,6 +432,67 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function openConfirmModal({ title = "Konfirmasi", message = "", confirmLabel = "Lanjutkan" }) {
+  if (!confirmModalEl || !confirmCancelBtn || !confirmOkBtn) {
+    return Promise.resolve(window.confirm(message));
+  }
+  return new Promise((resolve) => {
+    const previouslyFocused = document.activeElement;
+    if (confirmTitleEl) confirmTitleEl.textContent = title;
+    if (confirmMessageEl) confirmMessageEl.textContent = message;
+    confirmOkBtn.textContent = confirmLabel;
+    confirmModalEl.hidden = false;
+
+    function cleanup(result) {
+      confirmModalEl.hidden = true;
+      confirmCancelBtn.removeEventListener("click", onCancel);
+      confirmOkBtn.removeEventListener("click", onConfirm);
+      confirmModalEl.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onModalKeydown, true);
+      if (previouslyFocused && typeof previouslyFocused.focus === "function") {
+        previouslyFocused.focus();
+      }
+      resolve(result);
+    }
+
+    function onCancel() {
+      cleanup(false);
+    }
+
+    function onConfirm() {
+      cleanup(true);
+    }
+
+    function onBackdrop(e) {
+      if (e.target === confirmModalEl) cleanup(false);
+    }
+
+    function onModalKeydown(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        cleanup(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = [confirmCancelBtn, confirmOkBtn];
+        const idx = focusables.indexOf(document.activeElement);
+        e.preventDefault();
+        const nextIdx = e.shiftKey
+          ? (idx <= 0 ? focusables.length - 1 : idx - 1)
+          : (idx + 1) % focusables.length;
+        focusables[nextIdx].focus();
+      }
+    }
+
+    confirmCancelBtn.addEventListener("click", onCancel);
+    confirmOkBtn.addEventListener("click", onConfirm);
+    confirmModalEl.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onModalKeydown, true);
+    confirmCancelBtn.focus();
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Session Persistence (localStorage) & Reset / Redraw
 // ---------------------------------------------------------------------------
@@ -533,7 +606,12 @@ async function redrawRow(index) {
   const item = session[index];
   if (!item || !item.winner) return;
 
-  if (!window.confirm(`Undi ulang hadiah "${item.prize}" (gantikan ${item.winner})?`)) {
+  const confirmed = await openConfirmModal({
+    title: "Undi Ulang Doorprize",
+    message: `Undi ulang hadiah "${item.prize}"? Pemenang sebelumnya (${item.winner}) akan ditandai DISKUALIFIKASI di sheet MENANG.`,
+    confirmLabel: "Ya, Undi Ulang",
+  });
+  if (!confirmed) {
     return;
   }
 
@@ -708,8 +786,9 @@ async function stopVipSpin() {
   if (vipState !== "spinning") return;
   vipState = "stopping";
   startBtn.disabled = true;
+  setStartButton("Menyimpan...", "btn-warning");
   updateModeButtonUI();
-  setStatus("Menghentikan putaran dan mencatat pemenang...", "drawing");
+  setStatus("Menghentikan putaran dan mencatat pemenang...", "loading");
 
   const idx = vipActiveIndex;
   const row = document.querySelector(`tr[data-index="${idx}"]`);
@@ -1044,7 +1123,7 @@ if (modeBtn) {
 }
 
 if (resetBtn) {
-  resetBtn.addEventListener("click", () => {
+  resetBtn.addEventListener("click", async () => {
     if (
       phase === "drawing" ||
       vipState === "spinning" ||
@@ -1053,7 +1132,12 @@ if (resetBtn) {
       return;
     }
     if (session.some((s) => s.winner) && getRemainingPrizeCount() > 0) {
-      if (!window.confirm("Reset sesi saat ini dan mulai dari awal?")) {
+      const confirmed = await openConfirmModal({
+        title: "Reset Sesi Undian",
+        message: "Reset sesi saat ini dan mulai dari awal? Sisa hadiah yang belum diundi akan dikosongkan dari tampilan.",
+        confirmLabel: "Ya, Reset",
+      });
+      if (!confirmed) {
         return;
       }
     }
@@ -1135,10 +1219,22 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (confirmModalEl && !confirmModalEl.hidden) return;
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+
+  const isSpaceOrEnter = e.code === "Space" || e.code === "Enter";
+  if (
+    isSpaceOrEnter &&
+    e.target &&
+    typeof e.target.closest === "function" &&
+    e.target.closest("button, a, select") &&
+    e.target !== startBtn
+  ) {
+    return;
+  }
+
   const isPresenterTrigger =
-    e.code === "Space" ||
-    e.code === "Enter" ||
+    isSpaceOrEnter ||
     e.code === "ArrowRight" ||
     e.code === "PageDown";
   if (isPresenterTrigger) {

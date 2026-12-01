@@ -8,15 +8,14 @@ Aplikasi web mesin undian doorprize dengan Google Sheets sebagai sumber data (`P
 
 Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara live, dengan pencatatan pemenang yang akurat dan otomatis ke Google Sheets.
 
-## Current Milestone: v1.1 Live Event & Multi-Screen Enhancements
+## Current Milestone: v1.2 UI, Audio & Live UX Polish
 
-**Goal:** Membuat aplikasi Doorprize siap untuk acara live multi-sesi tanpa intervensi manual di Google Sheet, mendukung berbagai rasio layar, dan memiliki kontrol undian VIP.
+**Goal:** Memperbaiki seluruh temuan audit UI, Audio, aksesibilitas, dan keandalan UX panggung agar aplikasi siap digunakan tanpa hambatan saat acara live.
 
 **Target features:**
-- Tracking status hadiah di Google Sheet `PUTAR` (kolom B `Status`, update otomatis per draw, dukung status `HOLD`)
-- Layout adaptif multi-rasio (`3:1` LED panggung, `16:9` proyektor/TV, `3:4` portrait) + opsi override rasio
-- Mode undian Manual / VIP (`Mulai Putar` → `Stop!` dengan perlambatan dramatis + dukungan wireless presenter)
-- Keandalan & pemulihan live event (`localStorage` session persistence, sisa peserta di UI, tombol Undi Ulang/Redraw, perbaikan atomic write & timezone, serta unit test)
+- Perbaikan UI & Aksesibilitas (touch target tombol Undi Ulang min 44px, penanganan nama pemenang panjang di proyektor, perbaikan celah layout 3:4/mobile, state awal jujur tanpa placeholder `Doorprize 1..10`, evaluasi animasi `vipPulse`, pembersihan `public/background.png`)
+- Peningkatan Audio Synthesizer (harmoni & bobot `playCelebration()`, penyelarasan gain/compressor, kontrol volume + persistensi status suara di `localStorage`, dan penanganan autoplay pada shortcut `M`)
+- Live UX & Keyboard Safety (modal konfirmasi inline gelap pengganti `window.confirm()` dengan dukungan `Escape` tanpa memutus Fullscreen, perbaikan intercept `Space`/`Enter` pada tombol non-utama, dan HiDPI scaling untuk `confettiCanvas`)
 
 ## Requirements
 
@@ -25,22 +24,20 @@ Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara liv
 - ✓ Pengambilan daftar hadiah per sesi dari sheet `PUTAR` — existing v1.0
 - ✓ Pengundian pemenang acak dari sheet `DATA`, penghapusan baris pemenang, dan pencatatan ke sheet `MENANG` — existing v1.0
 - ✓ Animasi slot-machine, Web Audio API SFX (tick, tada, celebration), confetti canvas, tombol jeda (`P`), mute (`M`), dan fullscreen (`F`) — existing v1.0
+- ✓ **SHEET-01..03**: Tracking status kolom B di `PUTAR`, update `SUDAH` per draw, dan urutan tulis atomik `MENANG` -> `DATA` -> `PUTAR` (`Asia/Jakarta`) — v1.1
+- ✓ **UI-01..03**: Layout adaptif `3:1` / `16:9` / `3:4`, switcher rasio (`auto`, `3:1`, `16:9`, `3:4`), dan counter peserta tersisa live — v1.1
+- ✓ **VIP-01..03**: Mode undian `Otomatis` vs `Manual (VIP)`, `Mulai Putar` -> `Stop!`, dan shortcut wireless presenter (`ArrowRight`, `PageDown`, `Space`, `Enter`) — v1.1
+- ✓ **REL-01..03 & TEST-01**: Persistensi sesi `localStorage`, tombol `Undi Ulang` (Redraw), pemulihan error mid-session, dan unit test `node --test` — v1.1
 
 ### Active
 
-- [ ] **SHEET-01**: Sheet `PUTAR` mendukung kolom B (`Status`); hanya baris berstatus kosong yang diikutkan undian
-- [ ] **SHEET-02**: Status hadiah di sheet `PUTAR` otomatis diperbarui menjadi `SUDAH` per item saat `POST /api/draw` berhasil
-- [ ] **SHEET-03**: Urutan tulis `POST /api/draw` mencatat ke `MENANG` lebih dulu sebelum menghapus baris `DATA`, dengan cek error spesifik di `appendWinner` dan timezone `Asia/Jakarta`
-- [ ] **UI-01**: Layout otomatis beradaptasi pada rasio layar ultrawide (`3:1`), landscape (`16:9` / `4:3`), dan portrait (`3:4` / `9:16`) tanpa letterbox berlebih atau teks terpotong
-- [ ] **UI-02**: Tersedia switcher / query parameter rasio (`auto`, `3:1`, `16:9`, `3:4`) untuk kebutuhan preview dan override di lokasi acara
-- [ ] **UI-03**: Bar status menampilkan jumlah peserta tersisa menggunakan endpoint `/api/participants/count` dan `drawData.remaining`
-- [ ] **VIP-01**: Toggle mode undian `Otomatis` vs `Manual (VIP)` tersedia di bar kontrol dan dapat diganti kapan saja
-- [ ] **VIP-02**: Mode Manual/VIP menyediakan tombol aksi dinamis `Mulai Putar` → `Stop!` dengan animasi berputar kontinu dan perlambatan dramatis sebelum reveal pemenang
-- [ ] **VIP-03**: Dukungan tombol wireless presenter (`ArrowRight`, `PageDown`) selain `Space` dan `Enter` untuk kontrol Start/Stop
-- [ ] **REL-01**: State sesi (`session`, `phase`, mode) tersimpan di `localStorage` dan otomatis dipulihkan saat browser refresh, dengan tombol Reset/Sesi Baru
-- [ ] **REL-02**: Tersedia tombol `Undi Ulang` (Redraw) per hadiah untuk mendiskualifikasi pemenang yang tidak hadir dan mengundi penggantinya
-- [ ] **REL-03**: Pemulihan error di tengah sesi (state paused/retry pada item gagal tanpa menghapus hadiah yang sudah terundi) serta perbaikan bug UI kecil (label fullscreen, decoy 1 peserta, confetti resize)
-- [ ] **TEST-01**: Unit & integration test menggunakan `node --test` untuk `lib/shuffle.js`, `lib/handlers.js`, dan `sheets.js` (dengan mock Google Sheets API)
+- [ ] **UIX-01**: Tombol `Undi Ulang` (`.redraw-btn`) memenuhi minimum tap target `44px × 44px` dengan keterbacaan jelas dan tanpa menimpa teks pemenang
+- [ ] **UIX-02**: Nama pemenang panjang tampil terbaca di layar panggung tanpa terpotong fatal (`ellipsis`) oleh lebar kolom atau tombol inline
+- [ ] **UIX-03**: Layout `3:4` dan mobile (`<= 760px`) tampil menyatu tanpa celah ganda antar-pane, tanpa `vipPulse` tanpa alasan tertulis, state awal jujur tanpa placeholder `Doorprize 1..10`, dan aset tak terpakai (`public/background.png`) dibersihkan
+- [ ] **AUD-01**: `playCelebration()` memiliki harmoni & bobot suara panggung yang kaya dengan penyelarasan gain/compressor agar tidak mengalami *pumping*
+- [ ] **AUD-02**: Status mute (`Suara: ON/OFF`) dan kontrol volume tersimpan di `localStorage` serta menangani `AudioContext.resume()` saat shortcut `M` ditekan
+- [ ] **UX-01**: Seluruh konfirmasi destruktif (`Undi Ulang`, `Reset`) menggunakan modal konfirmasi inline gelap di dalam `.stage` (mendukung `Escape`, trap focus, dan tidak memutus Fullscreen)
+- [ ] **UX-02**: Handler keyboard global (`Space`/`Enter`) tidak mencegat aktivasi tombol lain yang sedang difokuskan (`Tab`), dan `confettiCanvas` mendukung HiDPI (`devicePixelRatio`) serta indikator loading VIP saat menunggu `/api/draw`
 
 ### Out of Scope
 
@@ -85,4 +82,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-12-01 after starting Milestone v1.1*
+*Last updated: 2026-12-01 after starting Milestone v1.2*

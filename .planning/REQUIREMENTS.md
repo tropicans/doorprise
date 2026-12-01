@@ -27,10 +27,10 @@ Requirements for Milestone v1.1 (Live Event & Multi-Screen Enhancements). Each m
 
 ### Live Event Reliability & Recovery
 
-- [ ] **REL-01**: State sesi (`session`, `phase`, `mode`) tersimpan di `localStorage` dan otomatis dipulihkan saat browser refresh, dilengkapi tombol Reset/Sesi Baru
-- [ ] **REL-02**: Tersedia tombol `Undi Ulang` (Redraw) per baris hadiah untuk mendiskualifikasi pemenang yang tidak hadir (menandai di `MENANG`) dan mengundi penggantinya
-- [ ] **REL-03**: Pemulihan error di tengah sesi (berhenti/pause pada item gagal agar bisa diulang tanpa menghapus hadiah yang sudah terundi) serta perbaikan bug UI kecil (label fullscreen sync, decoy fallback saat sisa 1 peserta, confetti saat resize)
-- [ ] **TEST-01**: Unit & integration test menggunakan `node --test` untuk `lib/shuffle.js`, `lib/handlers.js`, dan `sheets.js` (dengan mock Google Sheets API)
+- [x] **REL-01**: State sesi (`session`, `phase`, `mode`) tersimpan di `localStorage` dan otomatis dipulihkan saat browser refresh, dilengkapi tombol Reset/Sesi Baru
+- [x] **REL-02**: Tersedia tombol `Undi Ulang` (Redraw) per baris hadiah untuk mendiskualifikasi pemenang yang tidak hadir (menandai di `MENANG`) dan mengundi penggantinya
+- [x] **REL-03**: Pemulihan error di tengah sesi (berhenti/pause pada item gagal agar bisa diulang tanpa menghapus hadiah yang sudah terundi) serta perbaikan bug UI kecil (label fullscreen sync, decoy fallback saat sisa 1 peserta, confetti saat resize)
+- [x] **TEST-01**: Unit & integration test menggunakan `node --test` untuk `lib/shuffle.js`, `lib/handlers.js`, dan `sheets.js` (dengan mock Google Sheets API)
 
 ## v2 Requirements
 
@@ -65,10 +65,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | VIP-01 | Phase 3 | Complete |
 | VIP-02 | Phase 3 | Complete |
 | VIP-03 | Phase 3 | Complete |
-| REL-01 | Phase 4 | Pending |
-| REL-02 | Phase 4 | Pending |
-| REL-03 | Phase 4 | Pending |
-| TEST-01 | Phase 4 | Pending |
+| REL-01 | Phase 4 | Complete |
+| REL-02 | Phase 4 | Complete |
+| REL-03 | Phase 4 | Complete |
+| TEST-01 | Phase 4 | Complete |
 
 **Coverage:**
 

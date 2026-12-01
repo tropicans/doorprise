@@ -1,59 +1,97 @@
-# Testing Strategy & Patterns
+</Coding Conventions>
+<Testing Patterns>
+**Analysis Date:** 2026-12-01
 
-**Analysis Date:** 2026-08-19
+## Test Framework
 
-## Current Testing Landscape
+**Runner:**
+- Not detected — no test runner (`jest`, `vitest`, `mocha`, or `node:test` script) is installed or configured in `package.json`.
+- Config: None present.
 
-**Status:**
-- **Automated Test Framework:** None configured (`package.json` contains no test runner or script).
-- **Unit / Integration Tests:** None present in repository.
-- **CI/CD Test Pipeline:** None configured.
+**Assertion Library:**
+- Not detected (no `devDependencies` in `package.json`).
 
-## Manual Testing & Verification Workflow
+**Run Commands:**
+```bash
+# No test scripts are defined in package.json (only "start": "node server.js")
+```
 
-Currently, testing is performed manually through end-to-end operational checks:
+## Test File Organization
 
-### 1. Environment & Connectivity Verification
-- Confirm `.env` has valid `SPREADSHEET_ID` and credentials (`GOOGLE_APPLICATION_CREDENTIALS` or `GOOGLE_SERVICE_ACCOUNT_JSON`).
-- Verify Google Sheet contains sheets `PUTAR` and `DATA` with sample data.
-- Run local server with `npm start` and verify terminal logs `Doorprize app berjalan di http://localhost:3000`.
+**Location:**
+- Not applicable — no test files (`*.test.js`, `*.spec.js`) exist in the repository.
 
-### 2. Sesi Baru & Prize Population
-- Navigate to `http://localhost:3000`.
-- Click "Mulai Undian" (or press Space).
-- Verify 10 doorprizes are fetched from `PUTAR` and populated across Left Pane (1-5) and Right Pane (6-10).
+**Naming:**
+- Not established.
 
-### 3. Draw Animation & Winner Selection
-- Click "Mulai Undian" to begin the drawing phase.
-- Verify active row highlights in neon gold with `.spinning` decoy animation.
-- Verify per-tick audio clicks (`playTick`) and winner fanfare (`playTada`).
-- Verify winner row transitions to gold border with checkmark icon and burst animation (`.won-burst`).
-- Check Google Sheets: Verify the winner is deleted from `DATA` and added to `MENANG` with timestamp.
+**Structure:**
+```
+# No test directories exist; source lives in:
+server.js
+sheets.js
+lib/
+api/
+public/
+```
 
-### 4. Interactive Controls & Pause Functionality
-- While drawing, click "⏸️ Jeda" or press `P`/`Space`.
-- Verify the draw pauses immediately after the current winner reveals or between items.
-- Verify status text indicates pause state and button turns orange ("▶️ Lanjut").
-- Click "▶️ Lanjut" or press `P`/`Space` and verify the draw seamlessly resumes where it left off.
-- Test "Layar Penuh" (`F`) and "Toggle Suara" (`M`) controls.
+## Test Structure
 
-### 5. Grand Finale
-- Verify all 10 prizes complete successfully.
-- Verify 2D canvas confetti explodes across the screen.
-- Verify grand celebration fanfare chords play (`playCelebration`).
+**Suite Organization:**
+- Not established. When adding tests, use Node's built-in test runner (`node --test` with `node:test` and `node:assert/strict`) to avoid adding external dependencies, or introduce a dedicated runner if browser DOM testing is required.
 
-## Recommended Testing Strategy for Future Milestones
+**Patterns:**
+- No existing setup, teardown, or assertion patterns exist in the codebase.
 
-1. **Unit Testing Framework:**
-   - Recommend adding **Jest** or **Vitest** for fast Node.js unit testing.
-   - Target pure modules like `lib/shuffle.js` (Fisher-Yates distribution uniformity and array immutability tests).
-2. **API Integration Testing with Mocks:**
-   - Mock `googleapis` sheet responses to test `lib/handlers.js` (`sessionStart`, `draw`, `participantsCount`) without querying live Google APIs.
-   - Test edge cases: empty `PUTAR` sheet, empty `DATA` sheet, single remaining participant, missing `doorprize` payload.
-3. **End-to-End Browser Testing:**
-   - Playwright or Cypress for headless browser automation verifying state transitions (`idle` -> `ready` -> `drawing` -> `paused` -> `idle`) and keyboard shortcuts.
+## Mocking
+
+**Framework:** Not detected.
+
+**Patterns:**
+- Not established. Note that `sheets.js` initializes `SPREADSHEET_ID` check and `google.auth.GoogleAuth` at module load time (`sheets.js:8-24`), which will throw if `SPREADSHEET_ID` is unset in `process.env` when `sheets.js` or `lib/handlers.js` is required without env setup or module mocking.
+
+**What to Mock:**
+- `googleapis` (`sheets.spreadsheets.get`, `batchUpdate`, `values.get`, `values.update`, `values.append`) when unit-testing `sheets.js` or `lib/handlers.js`.
+- `fetch`, `AudioContext`, `requestAnimationFrame`, and `document.documentElement.requestFullscreen` when testing `public/app.js`.
+
+**What NOT to Mock:**
+- Pure utility logic such as `shuffle` in `lib/shuffle.js`.
+
+## Fixtures and Factories
+
+**Test Data:**
+- Not detected.
+
+**Location:**
+- Not established.
+
+## Coverage
+
+**Requirements:** None enforced.
+
+**View Coverage:**
+```bash
+# Not configured
+```
+
+## Test Types
+
+**Unit Tests:**
+- Not implemented. Pure candidates for unit testing: `shuffle()` in `lib/shuffle.js`, `readNameColumn()` / `withRetry()` in `sheets.js`, and handler validation/response shaping in `lib/handlers.js`.
+
+**Integration Tests:**
+- Not implemented. Express routes in `server.js` (`/api/session/start`, `/api/draw`, `/api/participants/count`) and Vercel wrappers in `api/` are verified manually against a live Google Sheet.
+
+**E2E Tests:**
+- Not used. Browser UI (`public/index.html`, `public/app.js`, `public/style.css`) is verified manually.
+
+## Common Patterns
+
+**Async Testing:**
+- Not established. All backend functions (`sheets.js`, `lib/handlers.js`) and frontend draw loops (`loadPrizeList`, `runDraws`, `animateReveal` in `public/app.js`) are `async` or `Promise`-based.
+
+**Error Testing:**
+- Not established. Key error paths to cover: missing `SPREADSHEET_ID` at startup (`sheets.js:8-10`), missing `doorprize` body (`400` in `lib/handlers.js:33-35`), empty `PUTAR` or `DATA` sheets (`400` in `lib/handlers.js:15-17, 38-40`), and `withRetry` exhaustion (`sheets.js:29-40`).
 
 ---
 
-*Testing analysis: 2026-08-19*
-*Update after adding test suites or frameworks*
+*Testing analysis: 2026-12-01*

@@ -9,7 +9,7 @@
 - [x] **Phase 1: Google Sheets Status & Atomic Draw Integrity** - Track prize status in `PUTAR` column B and record `MENANG` before deleting `DATA` with `Asia/Jakarta` timestamps (completed 2026-12-01)
 - [x] **Phase 2: Multi-Screen Adaptive Layout & Live Participant Status** - Adapt layout across `3:1`, `16:9`/`4:3`, and `3:4`/`9:16` screens with ratio switcher and live remaining participant count (completed 2026-12-01)
 - [x] **Phase 3: Manual / VIP Roll Mode & Presenter Controls** - Add `Otomatis` vs `Manual (VIP)` toggle, `Mulai Putar` → `Stop!` continuous spin with dramatic deceleration, and wireless presenter keys (completed 2026-12-01)
-- [ ] **Phase 4: Live Event Recovery, Redraw & Automated Test Suite** - Persist session in `localStorage`, support per-prize `Undi Ulang`, recover from mid-session errors + UI fixes, and verify core logic with `node --test`
+- [x] **Phase 4: Live Event Recovery, Redraw & Automated Test Suite** - Persist session in `localStorage`, support per-prize `Undi Ulang`, recover from mid-session errors + UI fixes, and verify core logic with `node --test` (completed 2026-12-01)
 
 ## Phase Details
 
@@ -76,4 +76,4 @@
 | 1. Google Sheets Status & Atomic Draw Integrity | 1/1 | Complete    | 2026-12-01 |
 | 2. Multi-Screen Adaptive Layout & Live Participant Status | 1/1 | Complete    | 2026-12-01 |
 | 3. Manual / VIP Roll Mode & Presenter Controls | 1/1 | Complete    | 2026-12-01 |
-| 4. Live Event Recovery, Redraw & Automated Test Suite | 0/TBD | Not started | - |
+| 4. Live Event Recovery, Redraw & Automated Test Suite | 1/1 | Complete    | 2026-12-01 |

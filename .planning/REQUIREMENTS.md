@@ -3,34 +3,25 @@
 **Defined:** 2026-12-01
 **Core Value:** Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara live, dengan pencatatan pemenang yang akurat dan otomatis ke Google Sheets.
 
-## v1.1 Requirements
+## v1.2 Requirements
 
-Requirements for Milestone v1.1 (Live Event & Multi-Screen Enhancements). Each maps to roadmap phases.
+Requirements for Milestone v1.2 (UI, Audio & Live UX Polish). Each maps to roadmap phases.
 
-### Google Sheets & Data Integrity
+### UI & Accessibility Polish
 
-- [x] **SHEET-01**: Sheet `PUTAR` mendukung kolom B (`Status`); hanya baris dengan status kosong yang diambil saat `GET /api/session/start` (baris `SUDAH` atau `HOLD` dilewati)
-- [x] **SHEET-02**: Status hadiah di sheet `PUTAR` otomatis diperbarui menjadi `SUDAH` per item saat `POST /api/draw` berhasil (berdasarkan baris hadiah terkait)
-- [x] **SHEET-03**: Urutan tulis `POST /api/draw` mencatat ke `MENANG` lebih dulu sebelum menghapus baris `DATA`; `appendWinner` hanya membuat sheet `MENANG` pada error range/missing sheet yang spesifik dan menggunakan timezone `Asia/Jakarta`
+- [ ] **UIX-01**: Operator dapat mengklik tombol `Undi Ulang` dengan area sentuh minimal `44px × 44px` yang terpisah rapi dari teks pemenang dan memiliki label/tooltip jelas bahwa pemenang lama digugurkan
+- [ ] **UIX-02**: Nama pemenang yang panjang tetap terbaca jelas di layar panggung/proyektor tanpa terpotong fatal (`ellipsis`) oleh lebar kolom atau tombol inline
+- [ ] **UIX-03**: Tampilan `3:4` dan mobile (`<= 760px`) menyatu tanpa celah ganda antar-pane, animasi `vipPulse` diganti atau didokumentasikan sesuai aturan motion, state awal jujur tanpa placeholder `Doorprize 1..10` sebelum data dimuat, dan aset tak terpakai (`public/background.png`) dibersihkan
 
-### Multi-Screen & Status UI
+### Audio Synthesizer & Persistence
 
-- [x] **UI-01**: Layout otomatis beradaptasi pada rasio layar ultrawide (`3:1` / `2304x768`), landscape standar (`16:9` / `4:3`), dan portrait (`3:4` / `9:16` menjadi 1 kolom vertikal tanpa header ganda)
-- [x] **UI-02**: Tersedia switcher / query parameter rasio (`auto`, `3:1`, `16:9`, `3:4`) untuk kebutuhan preview di laptop dan override di lokasi acara
-- [x] **UI-03**: Bar status menampilkan jumlah peserta tersisa menggunakan endpoint `/api/participants/count` saat awal/siap dan `drawData.remaining` setiap kali undian selesai
+- [ ] **AUD-01**: Efek audio `playCelebration()` memiliki harmoni dan bobot panggung yang kaya (campuran waveform/bass/fanfare) dengan penyelarasan gain dan compressor agar tidak mengalami *pumping*
+- [ ] **AUD-02**: Operator dapat mengatur volume SFX dan status mute (`Suara: ON/OFF`) yang tersimpan di `localStorage`, serta shortcut `M` menangani `AudioContext.resume()` dengan aman tanpa error
 
-### Manual / VIP Roll Mode
+### Live UX & Keyboard Safety
 
-- [x] **VIP-01**: Toggle mode undian `Otomatis` vs `Manual (VIP)` tersedia di bar kontrol dan dapat diubah sebelum atau di antara hadiah dalam sesi
-- [x] **VIP-02**: Mode Manual/VIP menyediakan tombol aksi dinamis `Mulai Putar` → `Stop!` dengan animasi nama berputar kontinu dan perlambatan dramatis sebelum reveal pemenang (memanggil `/api/draw` saat `Stop!` ditekan)
-- [x] **VIP-03**: Dukungan tombol wireless presenter (`ArrowRight`, `PageDown`) selain `Space` dan `Enter` untuk kontrol Start/Stop pada mode VIP maupun sesi normal
-
-### Live Event Reliability & Recovery
-
-- [x] **REL-01**: State sesi (`session`, `phase`, `mode`) tersimpan di `localStorage` dan otomatis dipulihkan saat browser refresh, dilengkapi tombol Reset/Sesi Baru
-- [x] **REL-02**: Tersedia tombol `Undi Ulang` (Redraw) per baris hadiah untuk mendiskualifikasi pemenang yang tidak hadir (menandai di `MENANG`) dan mengundi penggantinya
-- [x] **REL-03**: Pemulihan error di tengah sesi (berhenti/pause pada item gagal agar bisa diulang tanpa menghapus hadiah yang sudah terundi) serta perbaikan bug UI kecil (label fullscreen sync, decoy fallback saat sisa 1 peserta, confetti saat resize)
-- [x] **TEST-01**: Unit & integration test menggunakan `node --test` untuk `lib/shuffle.js`, `lib/handlers.js`, dan `sheets.js` (dengan mock Google Sheets API)
+- [ ] **UX-01**: Seluruh konfirmasi destruktif (`Undi Ulang`, `Reset`) menggunakan modal konfirmasi inline gelap di dalam `.stage` yang mendukung tombol `Escape`, trap focus, dan tidak memutus mode Fullscreen
+- [ ] **UX-02**: Listener keyboard global (`Space`/`Enter`) tidak mencegat tombol lain yang sedang difokuskan (`Tab`), `confettiCanvas` mendukung HiDPI (`devicePixelRatio`), dan mode VIP menampilkan indikator menunggu saat request `/api/draw` berlangsung
 
 ## v2 Requirements
 
@@ -56,26 +47,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SHEET-01 | Phase 1 | Complete |
-| SHEET-02 | Phase 1 | Complete |
-| SHEET-03 | Phase 1 | Complete |
-| UI-01 | Phase 2 | Complete |
-| UI-02 | Phase 2 | Complete |
-| UI-03 | Phase 2 | Complete |
-| VIP-01 | Phase 3 | Complete |
-| VIP-02 | Phase 3 | Complete |
-| VIP-03 | Phase 3 | Complete |
-| REL-01 | Phase 4 | Complete |
-| REL-02 | Phase 4 | Complete |
-| REL-03 | Phase 4 | Complete |
-| TEST-01 | Phase 4 | Complete |
+| UIX-01 | Pending | Pending |
+| UIX-02 | Pending | Pending |
+| UIX-03 | Pending | Pending |
+| AUD-01 | Pending | Pending |
+| AUD-02 | Pending | Pending |
+| UX-01 | Pending | Pending |
+| UX-02 | Pending | Pending |
 
 **Coverage:**
 
-- v1.1 requirements: 13 total
-- Mapped to phases: 13
-- Unmapped: 0
+- v1.2 requirements: 7 total
+- Mapped to phases: 0
+- Unmapped: 7
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-01 after Milestone v1.1 roadmap creation*
+*Last updated: 2026-12-01 after Milestone v1.2 requirement definition*

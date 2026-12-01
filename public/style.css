@@ -3,7 +3,7 @@
   --canvas-height: 768px;
   --canvas-ratio: 2304 / 768;
   --bg: #b8ccd9;
-  --bg-row: #b3c8d6;
+  --bg-row: rgba(179, 200, 214, 0.92);
   --border: #111111;
   --text: #111111;
   --accent-red: #d8232a;
@@ -185,13 +185,28 @@ body {
 }
 
 .status-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex: 1;
   min-width: 0;
 }
 
+.participant-count {
+  flex-shrink: 0;
+  background: rgba(17, 17, 17, 0.85);
+  color: #ffffff;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: clamp(11px, 0.95cqw, 14px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .status {
   font-size: clamp(11px, 1cqw, 16px);
-  color: #1e293b;
+  color: #0f172a;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -245,4 +260,176 @@ body {
 
 .btn-outline:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.75);
+}
+
+.btn-warning {
+  background: #d97706;
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 2px 10px rgba(217, 119, 6, 0.4);
+}
+
+.btn-warning:hover:not(:disabled) {
+  background: #b45309;
+}
+
+/* ---------------------------------------------------------------------------
+ * Multi-Screen Adaptive Layouts (3:1, 16:9 / 4:3, 3:4 / 9:16)
+ * --------------------------------------------------------------------------- */
+
+/* Explicit 3:1 ultrawide override */
+.stage[data-ratio="3:1"] {
+  width: min(100vw, calc(100vh * (2304 / 768)));
+  height: min(calc(100vw / (2304 / 768)), 100vh);
+  aspect-ratio: 2304 / 768;
+  max-width: 2304px;
+  max-height: 768px;
+}
+
+/* Explicit 16:9 / Standard Landscape override */
+.stage[data-ratio="16:9"] {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  padding: clamp(16px, 2.6cqh, 36px) clamp(20px, 3cqw, 56px) clamp(14px, 2.2cqh, 28px);
+}
+
+.stage[data-ratio="16:9"] .columns-wrap {
+  grid-template-columns: 1fr 1fr;
+}
+
+.stage[data-ratio="16:9"] .title-row h1 {
+  font-size: clamp(16px, 2cqw, 32px);
+}
+
+.stage[data-ratio="16:9"] .prize-table td {
+  padding: clamp(8px, 1.8cqh, 22px) clamp(10px, 1.5cqw, 24px);
+  font-size: clamp(14px, 1.55cqw, 26px);
+}
+
+/* Auto-detect Standard Landscape (16:9, 16:10, 4:3) */
+@media (max-aspect-ratio: 199/100) and (min-aspect-ratio: 101/100) {
+  .stage[data-ratio="auto"] {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+    padding: clamp(16px, 2.6cqh, 36px) clamp(20px, 3cqw, 56px) clamp(14px, 2.2cqh, 28px);
+  }
+
+  .stage[data-ratio="auto"] .columns-wrap {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .stage[data-ratio="auto"] .title-row h1 {
+    font-size: clamp(16px, 2cqw, 32px);
+  }
+
+  .stage[data-ratio="auto"] .prize-table td {
+    padding: clamp(8px, 1.8cqh, 22px) clamp(10px, 1.5cqw, 24px);
+    font-size: clamp(14px, 1.55cqw, 26px);
+  }
+}
+
+/* Explicit 3:4 / Portrait override */
+.stage[data-ratio="3:4"] {
+  width: min(100vw, calc(100vh * (3 / 4)));
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: 3 / 4;
+  padding: clamp(14px, 2cqh, 28px) clamp(14px, 3cqw, 32px) clamp(12px, 1.8cqh, 22px);
+}
+
+.stage[data-ratio="3:4"] .columns-wrap {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.stage[data-ratio="3:4"] .pane {
+  justify-content: flex-start;
+}
+
+.stage[data-ratio="3:4"] .right-pane .title-row {
+  display: none;
+}
+
+.stage[data-ratio="3:4"] .title-row h1 {
+  font-size: clamp(15px, 2.4cqh, 28px);
+}
+
+.stage[data-ratio="3:4"] .prize-table td {
+  padding: clamp(4px, 1.1cqh, 12px) clamp(8px, 2cqw, 18px);
+  font-size: clamp(12px, 1.9cqh, 22px);
+}
+
+.stage[data-ratio="3:4"] .controls {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stage[data-ratio="3:4"] .status-wrap {
+  flex: 1 1 100%;
+}
+
+.stage[data-ratio="3:4"] .buttons {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+/* Auto-detect Portrait (3:4, 9:16) */
+@media (max-aspect-ratio: 1/1) {
+  .stage[data-ratio="auto"],
+  .stage[data-ratio="3:4"] {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .stage[data-ratio="auto"] {
+    padding: clamp(14px, 2cqh, 28px) clamp(14px, 3cqw, 32px) clamp(12px, 1.8cqh, 22px);
+  }
+
+  .stage[data-ratio="auto"] .columns-wrap {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .stage[data-ratio="auto"] .pane {
+    justify-content: flex-start;
+  }
+
+  .stage[data-ratio="auto"] .right-pane .title-row {
+    display: none;
+  }
+
+  .stage[data-ratio="auto"] .title-row h1 {
+    font-size: clamp(15px, 2.4cqh, 28px);
+  }
+
+  .stage[data-ratio="auto"] .prize-table td {
+    padding: clamp(4px, 1.1cqh, 12px) clamp(8px, 2cqw, 18px);
+    font-size: clamp(12px, 1.9cqh, 22px);
+  }
+
+  .stage[data-ratio="auto"] .controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .stage[data-ratio="auto"] .status-wrap {
+    flex: 1 1 100%;
+  }
+
+  .stage[data-ratio="auto"] .buttons {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: 100%;
+  }
 }

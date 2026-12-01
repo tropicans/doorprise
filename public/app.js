@@ -250,10 +250,13 @@ function renderRows(activeIndex) {
     const winnerTd = document.createElement("td");
     winnerTd.className = item.winner ? "winner-name" : "winner-name is-pending";
     if (item.winner) {
+      const winnerCell = document.createElement("div");
+      winnerCell.className = "winner-cell";
+
       const winnerSpan = document.createElement("span");
       winnerSpan.className = "winner-text";
       winnerSpan.textContent = item.winner;
-      winnerTd.appendChild(winnerSpan);
+      winnerCell.appendChild(winnerSpan);
 
       if (
         phase !== "drawing" &&
@@ -264,15 +267,16 @@ function renderRows(activeIndex) {
         const redrawButton = document.createElement("button");
         redrawButton.type = "button";
         redrawButton.className = "redraw-btn";
-        redrawButton.title = "Undi Ulang";
-        redrawButton.setAttribute("aria-label", "Undi Ulang");
+        redrawButton.title = "Undi Ulang (gugurkan pemenang lama & undi pengganti)";
+        redrawButton.setAttribute("aria-label", `Undi Ulang ${item.prize} (gugurkan ${item.winner})`);
         redrawButton.textContent = "↻";
         redrawButton.addEventListener("click", (e) => {
           e.stopPropagation();
           redrawRow(i);
         });
-        winnerTd.appendChild(redrawButton);
+        winnerCell.appendChild(redrawButton);
       }
+      winnerTd.appendChild(winnerCell);
     } else {
       winnerTd.textContent = "?????";
     }
@@ -417,10 +421,7 @@ function restoreSessionState() {
       saved.session.some((s) => s && s.winner));
 
   if (!hasValidSession) {
-    session = Array.from({ length: 10 }, (_, i) => ({
-      prize: `Doorprize ${i + 1}`,
-      winner: null,
-    }));
+    session = [];
     renderRows(-1);
     updateResetButtonUI();
     return;
@@ -757,6 +758,10 @@ async function loadPrizeList() {
     fetchParticipantCount();
 
     if (session.length === 0) {
+      const emptyTitleEl = document.getElementById("empty-title");
+      const emptyDescEl = document.getElementById("empty-desc");
+      if (emptyTitleEl) emptyTitleEl.textContent = "Belum ada doorprize tersedia";
+      if (emptyDescEl) emptyDescEl.textContent = "Periksa sheet PUTAR lalu tekan Muat Ulang untuk memuat daftar hadiah.";
       renderRows(-1);
       phase = "idle";
       vipState = "idle";
@@ -1004,15 +1009,16 @@ if (resetBtn) {
       }
     }
     clearSessionState();
-    session = Array.from({ length: 10 }, (_, i) => ({
-      prize: `Doorprize ${i + 1}`,
-      winner: null,
-    }));
+    session = [];
     phase = "idle";
     vipState = "idle";
     isPaused = false;
     vipActiveIndex = -1;
     if (pauseBtn) pauseBtn.style.display = "none";
+    const emptyTitleEl = document.getElementById("empty-title");
+    const emptyDescEl = document.getElementById("empty-desc");
+    if (emptyTitleEl) emptyTitleEl.textContent = "Belum ada sesi aktif";
+    if (emptyDescEl) emptyDescEl.textContent = 'Klik "Mulai Undian" atau tekan Spasi untuk memuat daftar hadiah dari sheet PUTAR.';
     setStartButton("Mulai Undian", "btn-primary");
     setStatus(
       'Klik "Mulai Undian" (atau tekan Spasi) untuk memulai undian doorprize.',

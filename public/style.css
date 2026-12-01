@@ -192,7 +192,7 @@ button:disabled,
 
 .title-row {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
+  grid-template-columns: 0.85fr 1fr;
   gap: clamp(8px, 1.2cqw, 16px);
   padding-bottom: clamp(6px, 0.8cqh, 10px);
   margin-bottom: clamp(4px, 0.6cqh, 8px);
@@ -227,13 +227,13 @@ button:disabled,
 .prize-table td {
   border-top: 1px solid var(--border-structural);
   border-bottom: 1px solid var(--border-structural);
-  padding: clamp(5px, 1.1cqh, 14px) clamp(10px, 1.2cqw, 18px);
+  padding: clamp(5px, 0.9cqh, 12px) clamp(10px, 1.2cqw, 16px);
   background-color: var(--surface-subtle);
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
 }
 
 .prize-table td:first-child {
@@ -249,19 +249,19 @@ button:disabled,
 }
 
 .prize-table td.prize-name {
-  width: 53%;
+  width: 46%;
   text-align: left;
   font-weight: 700;
-  font-size: clamp(0.875rem, 1.3cqw, 1.35rem);
+  font-size: clamp(0.875rem, 1.2cqw, 1.25rem);
   font-variant-numeric: tabular-nums;
 }
 
 .prize-table td.winner-name {
-  width: 47%;
+  width: 54%;
   text-align: right;
   font-weight: 800;
   letter-spacing: -0.02em;
-  font-size: clamp(0.95rem, 1.45cqw, 1.55rem);
+  font-size: clamp(0.92rem, 1.35cqw, 1.4rem);
   font-variant-numeric: tabular-nums;
 }
 
@@ -499,23 +499,14 @@ button:disabled,
   background-color: var(--danger);
   color: var(--bg-primary);
   border: 1px solid var(--danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.35);
   font-size: clamp(0.95rem, 1.05cqw, 1.05rem);
   font-weight: 800;
-  animation: vipPulse 0.9s ease-in-out infinite;
 }
 
 .btn-danger:hover:not(:disabled) {
   background-color: var(--danger-hover);
   border-color: var(--danger-hover);
-}
-
-@keyframes vipPulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.02);
-  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -576,8 +567,22 @@ button:disabled,
 
 .stage[data-ratio="3:4"] .columns-wrap {
   grid-template-columns: 1fr;
-  gap: 8px;
+  gap: 0;
   overflow-y: auto;
+}
+
+.stage[data-ratio="3:4"] .left-pane {
+  border-bottom: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-bottom: 0;
+}
+
+.stage[data-ratio="3:4"] .right-pane {
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  padding-top: 0;
 }
 
 .stage[data-ratio="3:4"] .right-pane .title-row {
@@ -626,7 +631,23 @@ button:disabled,
   .stage[data-ratio="auto"] .columns-wrap,
   .stage[data-ratio="3:4"] .columns-wrap {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 0;
+  }
+
+  .stage[data-ratio="auto"] .left-pane,
+  .stage[data-ratio="3:4"] .left-pane {
+    border-bottom: none;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: 0;
+  }
+
+  .stage[data-ratio="auto"] .right-pane,
+  .stage[data-ratio="3:4"] .right-pane {
+    border-top: none;
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    padding-top: 0;
   }
 
   .stage[data-ratio="auto"] .right-pane .title-row,
@@ -671,37 +692,40 @@ button:disabled,
 }
 
 /* Redraw (Undi Ulang) inline button */
-.prize-table td.winner-name {
-  position: relative;
+.winner-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .winner-text {
-  display: inline-block;
-  max-width: calc(100% - 28px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: middle;
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .redraw-btn {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 24px;
-  padding: 0;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
   border-radius: var(--radius-control);
   border: 1px solid var(--border-structural);
   background: var(--surface-stage);
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 1rem;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  opacity: 0.65;
+  opacity: 0.78;
   transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -725,8 +749,7 @@ button:disabled,
   }
 
   .prize-table tr.won-burst,
-  .prize-table td.winner-name.spinning,
-  .btn-danger {
+  .prize-table td.winner-name.spinning {
     animation: none;
   }
 }

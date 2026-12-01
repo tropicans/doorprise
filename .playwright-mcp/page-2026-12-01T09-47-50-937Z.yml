@@ -1,0 +1,61 @@
+- main [ref=f3e2]:
+  - generic [ref=f3e3]:
+    - heading "Undian Doorprize" [level=1] [ref=f3e5]
+    - generic "Jumlah peserta tersisa" [ref=f3e7]: "Peserta: -"
+  - region "Daftar Hadiah dan Pemenang" [ref=f3e8]:
+    - generic [ref=f3e9]:
+      - generic [ref=f3e10]:
+        - generic [ref=f3e11]:
+          - heading "DOOR PRIZE" [level=2] [ref=f3e12]
+          - heading "NAMA PEMENANG" [level=2] [ref=f3e13]
+        - table "Daftar Doorprize Bagian Kiri" [ref=f3e14]:
+          - rowgroup [ref=f3e15]:
+            - row [ref=f3e16]:
+              - cell "1. Doorprize 1" [ref=f3e17]
+              - cell "?????" [ref=f3e18]
+            - row [ref=f3e19]:
+              - cell "2. Doorprize 2" [ref=f3e20]
+              - cell "?????" [ref=f3e21]
+            - row [ref=f3e22]:
+              - cell "3. Doorprize 3" [ref=f3e23]
+              - cell "?????" [ref=f3e24]
+            - row [ref=f3e25]:
+              - cell "4. Doorprize 4" [ref=f3e26]
+              - cell "?????" [ref=f3e27]
+            - row [ref=f3e28]:
+              - cell "5. Doorprize 5" [ref=f3e29]
+              - cell "?????" [ref=f3e30]
+      - generic [ref=f3e31]:
+        - generic [ref=f3e32]:
+          - heading "DOOR PRIZE" [level=2] [ref=f3e33]
+          - heading "NAMA PEMENANG" [level=2] [ref=f3e34]
+        - table "Daftar Doorprize Bagian Kanan" [ref=f3e35]:
+          - rowgroup [ref=f3e36]:
+            - row [ref=f3e37]:
+              - cell "6. Doorprize 6" [ref=f3e38]
+              - cell "?????" [ref=f3e39]
+            - row [ref=f3e40]:
+              - cell "7. Doorprize 7" [ref=f3e41]
+              - cell "?????" [ref=f3e42]
+            - row [ref=f3e43]:
+              - cell "8. Doorprize 8" [ref=f3e44]
+              - cell "?????" [ref=f3e45]
+            - row [ref=f3e46]:
+              - cell "9. Doorprize 9" [ref=f3e47]
+              - cell "?????" [ref=f3e48]
+            - row [ref=f3e49]:
+              - cell "10. Doorprize 10" [ref=f3e50]
+              - cell "?????" [ref=f3e51]
+  - generic "Kontrol Operator" [ref=f3e52]:
+    - status [ref=f3e53]:
+      - generic [ref=f3e54]: SIAP
+      - generic [ref=f3e55]: Klik "Mulai Undian" atau tekan Spasi untuk memulai undian doorprize.
+    - generic [ref=f3e56]:
+      - group "Pengaturan Tampilan dan Mode" [ref=f3e57]:
+        - 'button "Layar: Auto" [ref=f3e58] [cursor=pointer]'
+        - 'button "Suara: ON" [pressed] [ref=f3e59] [cursor=pointer]'
+        - button "Layar Penuh" [ref=f3e60] [cursor=pointer]
+        - 'button "Mode: Otomatis" [ref=f3e61] [cursor=pointer]'
+      - button "Mulai Undian SPACE" [ref=f3e63] [cursor=pointer]:
+        - generic [ref=f3e64]: Mulai Undian
+        - generic [ref=f3e65]: SPACE

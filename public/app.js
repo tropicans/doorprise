@@ -4,6 +4,7 @@ const prizeBodyLeft = document.getElementById("prize-body-left");
 const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
+const modeBtn = document.getElementById("mode-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const soundBtn = document.getElementById("sound-btn");
 const ratioBtn = document.getElementById("ratio-btn");
@@ -22,6 +23,11 @@ let isPaused = false;
 let soundEnabled = true;
 let currentRatioMode = "auto";
 let remainingParticipants = null;
+let drawMode = "auto"; // "auto" | "vip"
+let vipState = "idle"; // "idle" | "ready" | "spinning" | "stopping"
+let vipActiveIndex = -1;
+let vipSpinTimer = null;
+let decoyPoolCache = ["Peserta Undian", "Kandidat", "Pemenang", "Doorprize"];
 
 // ---------------------------------------------------------------------------
 // Web Audio API Synthesizer (Zero-dependency SFX)
@@ -293,13 +299,183 @@ function sleep(ms) {
 }
 
 // ---------------------------------------------------------------------------
+// Mode & VIP Roll Helpers
+// ---------------------------------------------------------------------------
+function getNextUndrawnIndex() {
+  return session.findIndex((item) => !item.winner);
+}
+
+function getRemainingPrizeCount() {
+  return session.filter((item) => !item.winner).length;
+}
+
+function mergeDecoysIntoCache(decoys) {
+  if (!Array.isArray(decoys) || decoys.length === 0) return;
+  const merged = [...decoys, ...decoyPoolCache];
+  const unique = [];
+  const seen = new Set();
+  for (const name of merged) {
+    if (typeof name !== "string") continue;
+    const trimmed = name.trim();
+    if (!trimmed || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    unique.push(trimmed);
+    if (unique.length >= 40) break;
+  }
+  if (unique.length > 0) {
+    decoyPoolCache = unique;
+  }
+}
+
+function updateModeButtonUI() {
+  if (!modeBtn) return;
+  modeBtn.textContent = drawMode === "vip" ? "Mode: VIP" : "Mode: Otomatis";
+  modeBtn.className = drawMode === "vip" ? "btn btn-vip" : "btn btn-outline";
+  modeBtn.disabled =
+    phase === "drawing" || vipState === "spinning" || vipState === "stopping";
+}
+
+function prepareVipReadyState() {
+  vipActiveIndex = getNextUndrawnIndex();
+  if (vipActiveIndex === -1) {
+    phase = "idle";
+    vipState = "idle";
+    renderRows(-1);
+    startBtn.textContent = "Sesi Baru";
+    startBtn.className = "btn btn-primary";
+    setStatus(
+      "🎉 Sesi selesai! Semua " +
+        session.length +
+        " doorprize telah sukses diundi."
+    );
+    triggerConfetti();
+    playCelebration();
+    updateModeButtonUI();
+    return;
+  }
+
+  phase = "ready";
+  vipState = "ready";
+  renderRows(vipActiveIndex);
+  startBtn.textContent = "▶ Mulai Putar";
+  startBtn.className = "btn btn-primary";
+  setStatus(
+    "Siap undi (" +
+      (vipActiveIndex + 1) +
+      "/" +
+      session.length +
+      "): " +
+      session[vipActiveIndex].prize +
+      ' — Tekan "Mulai Putar"'
+  );
+  updateModeButtonUI();
+}
+
+function startVipSpin() {
+  if (vipState !== "ready" || vipActiveIndex < 0) return;
+  vipState = "spinning";
+  phase = "drawing";
+  updateModeButtonUI();
+
+  startBtn.textContent = "⏹ Stop!";
+  startBtn.className = "btn btn-danger";
+  setStatus(
+    `Berputar (${vipActiveIndex + 1}/${session.length}): ${session[vipActiveIndex].prize} — Tekan "Stop!" untuk berhenti`
+  );
+
+  const row = document.querySelector(`tr[data-index="${vipActiveIndex}"]`);
+  const winnerTd = row ? row.querySelector(".winner-name") : null;
+  if (winnerTd) winnerTd.classList.add("spinning");
+
+  let tickIndex = 0;
+  function spinTick() {
+    if (vipState !== "spinning" && vipState !== "stopping") return;
+    if (winnerTd) {
+      winnerTd.textContent = decoyPoolCache[tickIndex % decoyPoolCache.length];
+    }
+    playTick();
+    tickIndex += 1;
+    vipSpinTimer = setTimeout(spinTick, 55);
+  }
+  spinTick();
+}
+
+async function stopVipSpin() {
+  if (vipState !== "spinning") return;
+  vipState = "stopping";
+  startBtn.disabled = true;
+  updateModeButtonUI();
+  setStatus("Menghentikan putaran & mencatat pemenang...");
+
+  const idx = vipActiveIndex;
+  const row = document.querySelector(`tr[data-index="${idx}"]`);
+  const winnerTd = row ? row.querySelector(".winner-name") : null;
+
+  try {
+    const drawRes = await fetch("/api/draw", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        doorprize: session[idx].prize,
+        prizeRow: session[idx].prizeRow,
+      }),
+    });
+    const drawData = await drawRes.json();
+    if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");
+
+    if (vipSpinTimer) {
+      clearTimeout(vipSpinTimer);
+      vipSpinTimer = null;
+    }
+
+    mergeDecoysIntoCache(drawData.decoys);
+    if (typeof drawData.remaining === "number") {
+      updateParticipantCount(drawData.remaining);
+    }
+
+    await animateReveal(winnerTd, drawData.decoys, drawData.winner);
+
+    session[idx].winner = drawData.winner;
+    renderRows(idx + 1);
+
+    playTada();
+    const wonRow = document.querySelector(`tr[data-index="${idx}"]`);
+    if (wonRow) {
+      wonRow.classList.add("won-burst");
+    }
+
+    startBtn.disabled = false;
+    prepareVipReadyState();
+  } catch (err) {
+    if (vipSpinTimer) {
+      clearTimeout(vipSpinTimer);
+      vipSpinTimer = null;
+    }
+    if (winnerTd) winnerTd.classList.remove("spinning");
+    vipState = "ready";
+    phase = "ready";
+    startBtn.disabled = false;
+    startBtn.textContent = "▶ Mulai Putar";
+    startBtn.className = "btn btn-primary";
+    updateModeButtonUI();
+    setStatus(`Error: ${err.message}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
 startBtn.addEventListener("click", async () => {
   getAudioContext();
   if (phase === "idle") {
     await loadPrizeList();
-  } else if (phase === "ready") {
+  } else if (drawMode === "vip") {
+    if (vipState === "ready") {
+      startVipSpin();
+    } else if (vipState === "spinning") {
+      await stopVipSpin();
+    }
+  } else if (drawMode === "auto" && phase === "ready") {
     await runDraws();
   }
 });
@@ -321,12 +497,19 @@ async function loadPrizeList() {
       prizeRow: item.row ?? null,
       winner: null,
     }));
-    renderRows(-1);
     fetchParticipantCount();
 
-    phase = "ready";
-    startBtn.textContent = "Mulai Undian";
-    setStatus(`${session.length} doorprize siap diundi. Klik "Mulai Undian" (atau Spasi) untuk mulai.`);
+    if (drawMode === "vip") {
+      prepareVipReadyState();
+    } else {
+      renderRows(-1);
+      phase = "ready";
+      vipState = "idle";
+      startBtn.textContent = "Mulai Undian";
+      startBtn.className = "btn btn-primary";
+      setStatus(`${session.length} doorprize siap diundi. Klik "Mulai Undian" (atau Spasi) untuk mulai.`);
+      updateModeButtonUI();
+    }
   } catch (err) {
     setStatus(`Error: ${err.message}`);
   } finally {

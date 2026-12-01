@@ -458,7 +458,7 @@ async function stopVipSpin() {
     startBtn.textContent = "▶ Mulai Putar";
     startBtn.className = "btn btn-primary";
     updateModeButtonUI();
-    setStatus(`Error: ${err.message}`);
+    setStatus("Error: " + err.message + " — Tekan \"Mulai Putar\" untuk mengulang.");
   }
 }
 
@@ -530,6 +530,7 @@ function togglePause() {
     pauseBtn.textContent = "⏸️ Jeda";
     pauseBtn.className = "btn btn-outline";
   }
+  updateModeButtonUI();
 }
 
 async function runDraws() {
@@ -539,15 +540,19 @@ async function runDraws() {
   pauseBtn.className = "btn btn-outline";
   isPaused = false;
   phase = "drawing";
+  updateModeButtonUI();
 
   try {
     for (let i = 0; i < session.length; i++) {
+      if (session[i].winner) continue;
+
       // Check if paused before starting this item
       if (isPaused) {
         setStatus(`⏸️ Undian dijeda (${i}/${session.length} selesai). Klik "Lanjut" (atau tekan P/Spasi) untuk meneruskan.`);
         while (isPaused) {
           await sleep(100);
         }
+        if (drawMode !== "auto") return;
       }
 
       renderRows(i);
@@ -567,6 +572,7 @@ async function runDraws() {
       });
       const drawData = await drawRes.json();
       if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");
+      mergeDecoysIntoCache(drawData.decoys);
       if (typeof drawData.remaining === "number") {
         updateParticipantCount(drawData.remaining);
       }
@@ -589,6 +595,7 @@ async function runDraws() {
         while (isPaused) {
           await sleep(100);
         }
+        if (drawMode !== "auto") return;
       }
 
       if (i < session.length - 1) {
@@ -611,6 +618,7 @@ async function runDraws() {
     startBtn.disabled = false;
     pauseBtn.style.display = "none";
     isPaused = false;
+    updateModeButtonUI();
   }
 }
 
@@ -643,6 +651,39 @@ function animateReveal(cell, decoys, finalName) {
 // ---------------------------------------------------------------------------
 // Controls & Presenter Keyboard Shortcuts
 // ---------------------------------------------------------------------------
+if (modeBtn) {
+  modeBtn.addEventListener("click", () => {
+    if (
+      phase === "drawing" ||
+      vipState === "spinning" ||
+      vipState === "stopping"
+    ) {
+      return;
+    }
+    drawMode = drawMode === "auto" ? "vip" : "auto";
+
+    if (phase === "paused") {
+      isPaused = false;
+      pauseBtn.style.display = "none";
+      prepareVipReadyState();
+    } else if (phase === "ready") {
+      if (drawMode === "vip") {
+        prepareVipReadyState();
+      } else {
+        vipState = "idle";
+        renderRows(-1);
+        startBtn.textContent = "Mulai Undian";
+        startBtn.className = "btn btn-primary";
+        setStatus(
+          `${getRemainingPrizeCount()} doorprize siap diundi. Klik "Mulai Undian" (atau Spasi) untuk mulai.`
+        );
+      }
+    }
+
+    updateModeButtonUI();
+  });
+}
+
 pauseBtn.addEventListener("click", () => {
   togglePause();
 });

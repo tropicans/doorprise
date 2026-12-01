@@ -31,7 +31,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 Phase: 04 of 4 (Live Event Recovery, Redraw & Automated Test Suite)
 Plan: Not started
 Status: Ready to plan
-Last activity: 2026-12-01 — Phase 3 complete, transitioned to Phase 04
+Last activity: 2026-12-01 - Completed quick task 261201-n2t: Save design.md
 
 Progress: [███████░░░] 75%
 
@@ -71,6 +71,12 @@ None yet.
 ### Blockers/Concerns
 
 None yet.
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261201-n2t | Save design.md | 2026-12-01 | 2d334a8 | [261201-n2t-save-design-md](./quick/261201-n2t-save-design-md/) |
 
 ## Session Continuity
 

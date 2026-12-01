@@ -1,19 +1,27 @@
 // Elements
+const stageEl = document.querySelector(".stage");
 const prizeBodyLeft = document.getElementById("prize-body-left");
 const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const soundBtn = document.getElementById("sound-btn");
+const ratioBtn = document.getElementById("ratio-btn");
+const participantCountEl = document.getElementById("participant-count");
 const statusEl = document.getElementById("status");
 const confettiCanvas = document.getElementById("confetti-canvas");
 
 // State
 const PAUSE_BETWEEN_DRAWS_MS = 300;
+const RATIO_MODES = ["auto", "3:1", "16:9", "3:4"];
+const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "3:4": "3:4" };
+const RATIO_STORAGE_KEY = "doorprize_ratio";
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
 let isPaused = false;
 let soundEnabled = true;
+let currentRatioMode = "auto";
+let remainingParticipants = null;
 
 // ---------------------------------------------------------------------------
 // Web Audio API Synthesizer (Zero-dependency SFX)
@@ -237,6 +245,49 @@ function setStatus(msg) {
   statusEl.textContent = msg;
 }
 
+function getInitialRatioMode() {
+  try {
+    const urlRatio = new URLSearchParams(window.location.search).get("ratio");
+    if (urlRatio && RATIO_MODES.includes(urlRatio)) {
+      return urlRatio;
+    }
+    const saved = localStorage.getItem(RATIO_STORAGE_KEY);
+    if (saved && RATIO_MODES.includes(saved)) {
+      return saved;
+    }
+  } catch (_) {}
+  return "auto";
+}
+
+function applyRatioMode(mode) {
+  currentRatioMode = RATIO_MODES.includes(mode) ? mode : "auto";
+  if (stageEl) {
+    stageEl.dataset.ratio = currentRatioMode;
+  }
+  if (ratioBtn) {
+    ratioBtn.textContent = "🖥️ Layar: " + RATIO_LABELS[currentRatioMode];
+  }
+  requestAnimationFrame(() => resizeConfettiCanvas());
+}
+
+function updateParticipantCount(count) {
+  remainingParticipants =
+    typeof count === "number" && Number.isFinite(count) ? Math.max(0, count) : null;
+  if (participantCountEl) {
+    participantCountEl.textContent =
+      remainingParticipants === null ? "Peserta: -" : "Peserta: " + remainingParticipants;
+  }
+}
+
+async function fetchParticipantCount() {
+  try {
+    const res = await fetch("/api/participants/count");
+    if (!res.ok) return;
+    const data = await res.json();
+    updateParticipantCount(data.count);
+  } catch (_) {}
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -271,6 +322,7 @@ async function loadPrizeList() {
       winner: null,
     }));
     renderRows(-1);
+    fetchParticipantCount();
 
     phase = "ready";
     startBtn.textContent = "Mulai Undian";
@@ -332,6 +384,9 @@ async function runDraws() {
       });
       const drawData = await drawRes.json();
       if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");
+      if (typeof drawData.remaining === "number") {
+        updateParticipantCount(drawData.remaining);
+      }
 
       await animateReveal(winnerTd, drawData.decoys, drawData.winner);
 
@@ -415,6 +470,17 @@ soundBtn.addEventListener("click", () => {
   if (soundEnabled) playTick();
 });
 
+if (ratioBtn) {
+  ratioBtn.addEventListener("click", () => {
+    const nextIndex = (RATIO_MODES.indexOf(currentRatioMode) + 1) % RATIO_MODES.length;
+    const nextMode = RATIO_MODES[nextIndex];
+    try {
+      localStorage.setItem(RATIO_STORAGE_KEY, nextMode);
+    } catch (_) {}
+    applyRatioMode(nextMode);
+  });
+}
+
 fullscreenBtn.addEventListener("click", () => {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
@@ -454,7 +520,9 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Initial Placeholder Render
+// Initial Placeholder Render & Startup Sync
+applyRatioMode(getInitialRatioMode());
+fetchParticipantCount();
 session = Array.from({ length: 10 }, (_, i) => ({
   prize: `Doorprize ${i + 1}`,
   winner: null,

@@ -47,20 +47,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| UIX-01 | Pending | Pending |
-| UIX-02 | Pending | Pending |
-| UIX-03 | Pending | Pending |
-| AUD-01 | Pending | Pending |
-| AUD-02 | Pending | Pending |
-| UX-01 | Pending | Pending |
-| UX-02 | Pending | Pending |
+| UIX-01 | Phase 5 | Pending |
+| UIX-02 | Phase 5 | Pending |
+| UIX-03 | Phase 5 | Pending |
+| AUD-01 | Phase 6 | Pending |
+| AUD-02 | Phase 6 | Pending |
+| UX-01 | Phase 7 | Pending |
+| UX-02 | Phase 7 | Pending |
 
 **Coverage:**
 
 - v1.2 requirements: 7 total
-- Mapped to phases: 0
-- Unmapped: 7
+- Mapped to phases: 7
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-01*
-*Last updated: 2026-12-01 after Milestone v1.2 requirement definition*
+*Last updated: 2026-12-01 after Milestone v1.2 roadmap creation*

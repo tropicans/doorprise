@@ -4,22 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mesin Undian Doorprize</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="stage" data-ratio="auto">
-    <!-- Confetti Celebration Canvas -->
-    <canvas id="confetti-canvas"></canvas>
+  <main class="stage" data-ratio="auto" data-state="idle">
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
-    <div class="content">
-      <div class="columns-wrap">
+    <header class="stage-header">
+      <div class="stage-brand">
+        <h1 class="stage-title">Undian Doorprize</h1>
+      </div>
+      <div class="stage-meta">
+        <span id="participant-count" class="participant-count" title="Jumlah peserta tersisa">Peserta: -</span>
+      </div>
+    </header>
+
+    <section class="content" aria-label="Daftar Hadiah dan Pemenang">
+      <div id="empty-state" class="empty-state" hidden>
+        <p class="empty-title">Belum ada doorprize tersedia</p>
+        <p class="empty-desc">Periksa sheet PUTAR lalu tekan Mulai Undian untuk memuat ulang daftar hadiah.</p>
+      </div>
+
+      <div id="columns-wrap" class="columns-wrap">
         <!-- Left Pane (Prizes 1-5) -->
         <div class="pane left-pane">
           <div class="title-row">
-            <h1>DOOR PRIZE</h1>
-            <h1>NAMA PEMENANG</h1>
+            <h2>DOOR PRIZE</h2>
+            <h2>NAMA PEMENANG</h2>
           </div>
-          <table class="prize-table">
+          <table class="prize-table" aria-label="Daftar Doorprize Bagian Kiri">
             <tbody id="prize-body-left">
               <!-- rows 0..4 injected by app.js -->
             </tbody>
@@ -29,33 +45,43 @@
         <!-- Right Pane (Prizes 6-10) -->
         <div class="pane right-pane">
           <div class="title-row">
-            <h1>DOOR PRIZE</h1>
-            <h1>NAMA PEMENANG</h1>
+            <h2>DOOR PRIZE</h2>
+            <h2>NAMA PEMENANG</h2>
           </div>
-          <table class="prize-table">
+          <table class="prize-table" aria-label="Daftar Doorprize Bagian Kanan">
             <tbody id="prize-body-right">
               <!-- rows 5..9 injected by app.js -->
             </tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="controls">
-      <div class="status-wrap">
-        <span id="participant-count" class="participant-count" title="Jumlah peserta tersisa">Peserta: -</span>
-        <span id="status" class="status">Klik "Mulai Undian" (atau tekan Spasi) untuk memulai undian doorprize.</span>
+    <footer class="controls" aria-label="Kontrol Operator">
+      <div class="status-wrap" role="status" aria-live="polite">
+        <span id="status-badge" class="status-badge" data-state="idle">SIAP</span>
+        <span id="status" class="status">Klik "Mulai Undian" atau tekan Spasi untuk memulai undian doorprize.</span>
       </div>
+
       <div class="buttons">
-        <button id="ratio-btn" class="btn btn-outline" title="Ubah Rasio Layar (Auto / 3:1 / 16:9 / 3:4)">🖥️ Layar: Auto</button>
-        <button id="sound-btn" class="btn btn-outline" title="Toggle Suara (M)">🔊 Suara: ON</button>
-        <button id="fullscreen-btn" class="btn btn-outline" title="Layar Penuh (F)">Layar Penuh</button>
-        <button id="mode-btn" class="btn btn-outline" title="Ubah Mode Undian: Otomatis / Manual (VIP)">Mode: Otomatis</button>
-        <button id="pause-btn" class="btn btn-outline" style="display: none;" title="Jeda / Lanjut Undian (P)">⏸️ Jeda</button>
-        <button id="start-btn" class="btn btn-primary" title="Mulai / Stop Undian (Space / Enter / ArrowRight / PageDown)">Mulai Undian</button>
+        <div class="buttons-utility" role="group" aria-label="Pengaturan Tampilan dan Mode">
+          <button id="ratio-btn" type="button" class="btn btn-outline" title="Ubah Rasio Layar (Auto / 3:1 / 16:9 / 3:4)">Layar: Auto</button>
+          <button id="sound-btn" type="button" class="btn btn-outline" aria-pressed="true" title="Toggle Suara (M)">Suara: ON</button>
+          <button id="fullscreen-btn" type="button" class="btn btn-outline" title="Layar Penuh (F)">Layar Penuh</button>
+          <button id="mode-btn" type="button" class="btn btn-outline" title="Ubah Mode Undian: Otomatis / Manual (VIP)">Mode: Otomatis</button>
+          <button id="reset-btn" type="button" class="btn btn-outline" style="display: none;" title="Reset Sesi &amp; Mulai Baru">Reset</button>
+          <button id="pause-btn" type="button" class="btn btn-outline" style="display: none;" title="Jeda / Lanjut Undian (P)">Jeda</button>
+        </div>
+
+        <div class="buttons-primary">
+          <button id="start-btn" type="button" class="btn btn-primary" title="Mulai / Stop Undian (Space / Enter / ArrowRight / PageDown)">
+            <span class="btn-label">Mulai Undian</span>
+            <kbd class="kbd-hint">SPACE</kbd>
+          </button>
+        </div>
       </div>
-    </div>
-  </div>
+    </footer>
+  </main>
 
   <script src="app.js"></script>
 </body>

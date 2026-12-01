@@ -5,11 +5,15 @@ const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 const modeBtn = document.getElementById("mode-btn");
+const resetBtn = document.getElementById("reset-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const soundBtn = document.getElementById("sound-btn");
 const ratioBtn = document.getElementById("ratio-btn");
 const participantCountEl = document.getElementById("participant-count");
 const statusEl = document.getElementById("status");
+const statusBadgeEl = document.getElementById("status-badge");
+const emptyStateEl = document.getElementById("empty-state");
+const columnsWrapEl = document.getElementById("columns-wrap");
 const confettiCanvas = document.getElementById("confetti-canvas");
 
 // State
@@ -17,6 +21,7 @@ const PAUSE_BETWEEN_DRAWS_MS = 300;
 const RATIO_MODES = ["auto", "3:1", "16:9", "3:4"];
 const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "3:4": "3:4" };
 const RATIO_STORAGE_KEY = "doorprize_ratio";
+const SESSION_STORAGE_KEY = "doorprize_session_state";
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
 let isPaused = false;
@@ -147,13 +152,18 @@ let particles = [];
 
 function resizeConfettiCanvas() {
   if (!confettiCanvas) return;
-  confettiCanvas.width = confettiCanvas.offsetWidth || 2304;
-  confettiCanvas.height = confettiCanvas.offsetHeight || 768;
+  const nextW = confettiCanvas.offsetWidth || 2304;
+  const nextH = confettiCanvas.offsetHeight || 768;
+  if (confettiCanvas.width !== nextW) confettiCanvas.width = nextW;
+  if (confettiCanvas.height !== nextH) confettiCanvas.height = nextH;
 }
 window.addEventListener("resize", resizeConfettiCanvas);
 resizeConfettiCanvas();
 
 function triggerConfetti() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
   resizeConfettiCanvas();
   const ctx = confettiCanvas.getContext("2d");
   const colors = ["#e8c94a", "#d8232a", "#3b82f6", "#10b981", "#ffffff", "#f59e0b"];
@@ -219,7 +229,12 @@ function renderRows(activeIndex) {
   prizeBodyLeft.innerHTML = "";
   prizeBodyRight.innerHTML = "";
 
-  const total = session.length || 10;
+  const isEmpty = session.length === 0;
+  if (emptyStateEl) emptyStateEl.hidden = !isEmpty;
+  if (columnsWrapEl) columnsWrapEl.hidden = isEmpty;
+  if (isEmpty) return;
+
+  const total = session.length;
   const splitIndex = Math.ceil(total / 2);
 
   session.forEach((item, i) => {
@@ -233,8 +248,29 @@ function renderRows(activeIndex) {
     prizeTd.textContent = `${i + 1}. ${item.prize}`;
 
     const winnerTd = document.createElement("td");
-    winnerTd.className = "winner-name";
-    winnerTd.textContent = item.winner || "?????";
+    winnerTd.className = item.winner ? "winner-name" : "winner-name is-pending";
+    if (item.winner) {
+      const winnerSpan = document.createElement("span");
+      winnerSpan.className = "winner-text";
+      winnerSpan.textContent = item.winner;
+      winnerTd.appendChild(winnerSpan);
+
+      if (phase !== "drawing" && vipState !== "spinning" && vipState !== "stopping") {
+        const redrawButton = document.createElement("button");
+        redrawButton.type = "button";
+        redrawButton.className = "redraw-btn";
+        redrawButton.title = "Undi Ulang";
+        redrawButton.setAttribute("aria-label", "Undi Ulang");
+        redrawButton.textContent = "↻";
+        redrawButton.addEventListener("click", (e) => {
+          e.stopPropagation();
+          redrawRow(i);
+        });
+        winnerTd.appendChild(redrawButton);
+      }
+    } else {
+      winnerTd.textContent = "?????";
+    }
 
     tr.appendChild(prizeTd);
     tr.appendChild(winnerTd);
@@ -247,8 +283,36 @@ function renderRows(activeIndex) {
   });
 }
 
-function setStatus(msg) {
+const STATE_BADGE_LABELS = {
+  idle: "SIAP",
+  loading: "MEMUAT",
+  ready: "SIAP",
+  drawing: "MENGUNDI",
+  paused: "JEDA",
+  complete: "SELESAI",
+  error: "GALAT",
+};
+
+function setStatus(msg, state = "idle") {
   statusEl.textContent = msg;
+  if (stageEl) {
+    stageEl.dataset.state = state;
+  }
+  if (statusBadgeEl) {
+    statusBadgeEl.dataset.state = state;
+    statusBadgeEl.textContent = STATE_BADGE_LABELS[state] || "SIAP";
+  }
+}
+
+function setStartButton(label, variantClass = "btn-primary") {
+  if (!startBtn) return;
+  startBtn.className = `btn ${variantClass}`;
+  const labelEl = startBtn.querySelector(".btn-label");
+  if (labelEl) {
+    labelEl.textContent = label;
+  } else {
+    startBtn.textContent = label;
+  }
 }
 
 function getInitialRatioMode() {
@@ -271,7 +335,7 @@ function applyRatioMode(mode) {
     stageEl.dataset.ratio = currentRatioMode;
   }
   if (ratioBtn) {
-    ratioBtn.textContent = "🖥️ Layar: " + RATIO_LABELS[currentRatioMode];
+    ratioBtn.textContent = "Layar: " + RATIO_LABELS[currentRatioMode];
   }
   requestAnimationFrame(() => resizeConfettiCanvas());
 }
@@ -296,6 +360,184 @@ async function fetchParticipantCount() {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// ---------------------------------------------------------------------------
+// Session Persistence (localStorage) & Reset / Redraw
+// ---------------------------------------------------------------------------
+function saveSessionState() {
+  try {
+    localStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({
+        session,
+        phase,
+        drawMode,
+        remainingParticipants,
+      })
+    );
+  } catch (_) {}
+}
+
+function clearSessionState() {
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch (_) {}
+}
+
+function updateResetButtonUI() {
+  if (!resetBtn) return;
+  const isBusy = phase === "drawing" || vipState === "spinning" || vipState === "stopping";
+  const hasActiveOrCompletedSession =
+    session.length > 0 && (phase !== "idle" || session.some((s) => s.winner));
+  resetBtn.style.display = !isBusy && hasActiveOrCompletedSession ? "inline-flex" : "none";
+}
+
+function restoreSessionState() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw) saved = JSON.parse(raw);
+  } catch (_) {
+    saved = null;
+  }
+
+  const hasValidSession =
+    saved &&
+    Array.isArray(saved.session) &&
+    saved.session.length > 0 &&
+    (saved.phase === "ready" ||
+      saved.phase === "paused" ||
+      saved.phase === "drawing" ||
+      saved.session.some((s) => s && s.winner));
+
+  if (!hasValidSession) {
+    session = Array.from({ length: 10 }, (_, i) => ({
+      prize: `Doorprize ${i + 1}`,
+      winner: null,
+    }));
+    renderRows(-1);
+    updateResetButtonUI();
+    return;
+  }
+
+  session = saved.session.map((item) => ({
+    prize: String((item && item.prize) || ""),
+    prizeRow: Number.isInteger(item && item.prizeRow) ? item.prizeRow : null,
+    winner: item && item.winner ? String(item.winner) : null,
+  }));
+  drawMode = saved.drawMode === "vip" ? "vip" : "auto";
+  if (typeof saved.remainingParticipants === "number") {
+    updateParticipantCount(saved.remainingParticipants);
+  }
+
+  const undrawnCount = getRemainingPrizeCount();
+  if (drawMode === "vip") {
+    if (undrawnCount === 0) {
+      phase = "idle";
+      vipState = "idle";
+      renderRows(-1);
+      setStartButton("Sesi Baru", "btn-primary");
+      setStatus(
+        `Sesi selesai (${session.length} doorprize telah diundi). Klik "Sesi Baru" untuk memulai ulang.`,
+        "complete"
+      );
+    } else {
+      prepareVipReadyState();
+    }
+  } else {
+    if (undrawnCount === 0) {
+      phase = "idle";
+      vipState = "idle";
+      renderRows(-1);
+      setStartButton("Sesi Baru", "btn-primary");
+      setStatus(
+        `Sesi selesai (${session.length} doorprize telah diundi). Klik "Sesi Baru" untuk memulai ulang.`,
+        "complete"
+      );
+    } else {
+      phase = saved.phase === "drawing" || saved.phase === "paused" ? "paused" : "ready";
+      vipState = "idle";
+      renderRows(-1);
+      const hasWinners = session.some((s) => s.winner);
+      const btnLabel = hasWinners ? "Lanjut Undian" : "Mulai Undian";
+      setStartButton(btnLabel, "btn-primary");
+      setStatus(
+        `Sesi dipulihkan (${undrawnCount} doorprize tersisa). Klik "${btnLabel}" (atau Spasi) untuk melanjutkan.`,
+        phase === "paused" ? "paused" : "ready"
+      );
+    }
+  }
+
+  updateModeButtonUI();
+  updateResetButtonUI();
+}
+
+async function redrawRow(index) {
+  if (phase === "drawing" || vipState === "spinning" || vipState === "stopping") return;
+  const item = session[index];
+  if (!item || !item.winner) return;
+
+  if (!window.confirm(`Undi ulang hadiah "${item.prize}" (gantikan ${item.winner})?`)) {
+    return;
+  }
+
+  startBtn.disabled = true;
+  if (modeBtn) modeBtn.disabled = true;
+  if (resetBtn) resetBtn.disabled = true;
+
+  const row = document.querySelector(`tr[data-index="${index}"]`);
+  const winnerTd = row ? row.querySelector(".winner-name") : null;
+  const existingBtn = winnerTd ? winnerTd.querySelector(".redraw-btn") : null;
+  if (existingBtn) existingBtn.remove();
+  const winnerTextEl = winnerTd ? winnerTd.querySelector(".winner-text") || winnerTd : null;
+  if (winnerTd) winnerTd.classList.add("spinning");
+  setStatus(`Mengundi ulang: ${item.prize} ...`);
+
+  try {
+    const res = await fetch("/api/redraw", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        doorprize: item.prize,
+        previousWinner: item.winner,
+        prizeRow: item.prizeRow,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Gagal mengundi ulang");
+
+    mergeDecoysIntoCache(data.decoys);
+    if (typeof data.remaining === "number") {
+      updateParticipantCount(data.remaining);
+    }
+
+    await animateReveal(winnerTextEl, data.decoys, data.winner);
+    if (winnerTd) winnerTd.classList.remove("spinning");
+
+    session[index].winner = data.winner;
+    saveSessionState();
+
+    if (drawMode === "vip" && phase === "ready") {
+      prepareVipReadyState();
+    } else {
+      renderRows(-1);
+      setStatus(`Pemenang "${item.prize}" diganti menjadi ${data.winner}.`);
+    }
+
+    playTada();
+    const wonRow = document.querySelector(`tr[data-index="${index}"]`);
+    if (wonRow) wonRow.classList.add("won-burst");
+  } catch (err) {
+    if (winnerTd) winnerTd.classList.remove("spinning");
+    renderRows(drawMode === "vip" && phase === "ready" ? vipActiveIndex : -1);
+    setStatus(`Error undi ulang: ${err.message}`);
+  } finally {
+    startBtn.disabled = false;
+    if (resetBtn) resetBtn.disabled = false;
+    updateModeButtonUI();
+    updateResetButtonUI();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -341,24 +583,25 @@ function prepareVipReadyState() {
     phase = "idle";
     vipState = "idle";
     renderRows(-1);
-    startBtn.textContent = "Sesi Baru";
-    startBtn.className = "btn btn-primary";
+    setStartButton("Sesi Baru", "btn-primary");
     setStatus(
-      "🎉 Sesi selesai! Semua " +
+      "Sesi selesai. Semua " +
         session.length +
-        " doorprize telah sukses diundi."
+        " doorprize telah sukses diundi.",
+      "complete"
     );
     triggerConfetti();
     playCelebration();
+    saveSessionState();
     updateModeButtonUI();
+    updateResetButtonUI();
     return;
   }
 
   phase = "ready";
   vipState = "ready";
   renderRows(vipActiveIndex);
-  startBtn.textContent = "▶ Mulai Putar";
-  startBtn.className = "btn btn-primary";
+  setStartButton("Mulai Putar", "btn-primary");
   setStatus(
     "Siap undi (" +
       (vipActiveIndex + 1) +
@@ -366,9 +609,11 @@ function prepareVipReadyState() {
       session.length +
       "): " +
       session[vipActiveIndex].prize +
-      ' — Tekan "Mulai Putar"'
+      '. Tekan "Mulai Putar".',
+    "ready"
   );
   updateModeButtonUI();
+  updateResetButtonUI();
 }
 
 function startVipSpin() {
@@ -376,16 +621,20 @@ function startVipSpin() {
   vipState = "spinning";
   phase = "drawing";
   updateModeButtonUI();
+  updateResetButtonUI();
 
-  startBtn.textContent = "⏹ Stop!";
-  startBtn.className = "btn btn-danger";
+  setStartButton("Stop!", "btn-danger");
   setStatus(
-    `Berputar (${vipActiveIndex + 1}/${session.length}): ${session[vipActiveIndex].prize} — Tekan "Stop!" untuk berhenti`
+    `Berputar (${vipActiveIndex + 1}/${session.length}): ${session[vipActiveIndex].prize}. Tekan "Stop!" untuk berhenti.`,
+    "drawing"
   );
 
   const row = document.querySelector(`tr[data-index="${vipActiveIndex}"]`);
   const winnerTd = row ? row.querySelector(".winner-name") : null;
-  if (winnerTd) winnerTd.classList.add("spinning");
+  if (winnerTd) {
+    winnerTd.classList.remove("is-pending");
+    winnerTd.classList.add("spinning");
+  }
 
   let tickIndex = 0;
   function spinTick() {
@@ -405,7 +654,7 @@ async function stopVipSpin() {
   vipState = "stopping";
   startBtn.disabled = true;
   updateModeButtonUI();
-  setStatus("Menghentikan putaran & mencatat pemenang...");
+  setStatus("Menghentikan putaran dan mencatat pemenang...", "drawing");
 
   const idx = vipActiveIndex;
   const row = document.querySelector(`tr[data-index="${idx}"]`);
@@ -436,6 +685,7 @@ async function stopVipSpin() {
     await animateReveal(winnerTd, drawData.decoys, drawData.winner);
 
     session[idx].winner = drawData.winner;
+    saveSessionState();
     renderRows(idx + 1);
 
     playTada();
@@ -451,14 +701,16 @@ async function stopVipSpin() {
       clearTimeout(vipSpinTimer);
       vipSpinTimer = null;
     }
-    if (winnerTd) winnerTd.classList.remove("spinning");
+    if (winnerTd) {
+      winnerTd.classList.remove("spinning");
+      winnerTd.classList.add("is-pending");
+    }
     vipState = "ready";
     phase = "ready";
     startBtn.disabled = false;
-    startBtn.textContent = "▶ Mulai Putar";
-    startBtn.className = "btn btn-primary";
+    setStartButton("Mulai Putar", "btn-primary");
     updateModeButtonUI();
-    setStatus("Error: " + err.message + " — Tekan \"Mulai Putar\" untuk mengulang.");
+    setStatus("Error: " + err.message + '. Tekan "Mulai Putar" untuk mengulang.', "error");
   }
 }
 
@@ -475,14 +727,14 @@ startBtn.addEventListener("click", async () => {
     } else if (vipState === "spinning") {
       await stopVipSpin();
     }
-  } else if (drawMode === "auto" && phase === "ready") {
+  } else if (drawMode === "auto" && (phase === "ready" || phase === "paused")) {
     await runDraws();
   }
 });
 
 async function loadPrizeList() {
   startBtn.disabled = true;
-  setStatus("Mengambil daftar doorprize dari sheet PUTAR...");
+  setStatus("Mengambil daftar doorprize dari sheet PUTAR...", "loading");
 
   try {
     const res = await fetch("/api/session/start");
@@ -499,19 +751,32 @@ async function loadPrizeList() {
     }));
     fetchParticipantCount();
 
+    if (session.length === 0) {
+      renderRows(-1);
+      phase = "idle";
+      vipState = "idle";
+      setStartButton("Muat Ulang", "btn-primary");
+      setStatus("Belum ada doorprize di sheet PUTAR.", "idle");
+      updateModeButtonUI();
+      updateResetButtonUI();
+      return;
+    }
+
     if (drawMode === "vip") {
       prepareVipReadyState();
+      saveSessionState();
     } else {
       renderRows(-1);
       phase = "ready";
       vipState = "idle";
-      startBtn.textContent = "Mulai Undian";
-      startBtn.className = "btn btn-primary";
-      setStatus(`${session.length} doorprize siap diundi. Klik "Mulai Undian" (atau Spasi) untuk mulai.`);
+      setStartButton("Mulai Undian", "btn-primary");
+      setStatus(`${session.length} doorprize siap diundi. Klik "Mulai Undian" atau tekan Spasi untuk mulai.`, "ready");
+      saveSessionState();
       updateModeButtonUI();
+      updateResetButtonUI();
     }
   } catch (err) {
-    setStatus(`Error: ${err.message}`);
+    setStatus(`Error: ${err.message}`, "error");
   } finally {
     startBtn.disabled = false;
   }
@@ -522,13 +787,14 @@ function togglePause() {
   isPaused = !isPaused;
   if (isPaused) {
     phase = "paused";
-    pauseBtn.textContent = "▶️ Lanjut";
+    pauseBtn.textContent = "Lanjut";
     pauseBtn.className = "btn btn-warning";
-    setStatus("⏸️ Undian dijeda. Klik \"Lanjut\" (atau tekan P/Spasi) untuk melanjutkan.");
+    setStatus('Undian dijeda. Klik "Lanjut" atau tekan P/Spasi untuk melanjutkan.', "paused");
   } else {
     phase = "drawing";
-    pauseBtn.textContent = "⏸️ Jeda";
+    pauseBtn.textContent = "Jeda";
     pauseBtn.className = "btn btn-outline";
+    setStatus("Melanjutkan undian...", "drawing");
   }
   updateModeButtonUI();
 }
@@ -536,11 +802,12 @@ function togglePause() {
 async function runDraws() {
   startBtn.disabled = true;
   pauseBtn.style.display = "inline-flex";
-  pauseBtn.textContent = "⏸️ Jeda";
+  pauseBtn.textContent = "Jeda";
   pauseBtn.className = "btn btn-outline";
   isPaused = false;
   phase = "drawing";
   updateModeButtonUI();
+  updateResetButtonUI();
 
   try {
     for (let i = 0; i < session.length; i++) {
@@ -548,7 +815,7 @@ async function runDraws() {
 
       // Check if paused before starting this item
       if (isPaused) {
-        setStatus(`⏸️ Undian dijeda (${i}/${session.length} selesai). Klik "Lanjut" (atau tekan P/Spasi) untuk meneruskan.`);
+        setStatus(`Undian dijeda (${i}/${session.length} selesai). Klik "Lanjut" atau tekan P/Spasi untuk meneruskan.`, "paused");
         while (isPaused) {
           await sleep(100);
         }
@@ -556,22 +823,48 @@ async function runDraws() {
       }
 
       renderRows(i);
-      setStatus(`Mengundi (${i + 1}/${session.length}): ${session[i].prize} ...`);
+      setStatus(`Mengundi (${i + 1}/${session.length}): ${session[i].prize} ...`, "drawing");
 
       const row = document.querySelector(`tr[data-index="${i}"]`);
       const winnerTd = row ? row.querySelector(".winner-name") : null;
-      if (winnerTd) winnerTd.classList.add("spinning");
+      if (winnerTd) {
+        winnerTd.classList.remove("is-pending");
+        winnerTd.classList.add("spinning");
+      }
 
-      const drawRes = await fetch("/api/draw", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          doorprize: session[i].prize,
-          prizeRow: session[i].prizeRow,
-        }),
-      });
-      const drawData = await drawRes.json();
-      if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");
+      let drawData;
+      try {
+        const drawRes = await fetch("/api/draw", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            doorprize: session[i].prize,
+            prizeRow: session[i].prizeRow,
+          }),
+        });
+        drawData = await drawRes.json();
+        if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");
+      } catch (err) {
+        if (winnerTd) winnerTd.classList.remove("spinning");
+        isPaused = true;
+        phase = "paused";
+        pauseBtn.textContent = "▶️ Lanjut";
+        pauseBtn.className = "btn btn-warning";
+        setStatus(
+          `Error pada item ke-${i + 1}: ${err.message}. Klik "Lanjut" untuk mengulang item ini.`,
+          "paused"
+        );
+        updateModeButtonUI();
+        updateResetButtonUI();
+        saveSessionState();
+        i -= 1;
+        while (isPaused) {
+          await sleep(100);
+        }
+        if (drawMode !== "auto") return;
+        continue;
+      }
+
       mergeDecoysIntoCache(drawData.decoys);
       if (typeof drawData.remaining === "number") {
         updateParticipantCount(drawData.remaining);
@@ -580,6 +873,7 @@ async function runDraws() {
       await animateReveal(winnerTd, drawData.decoys, drawData.winner);
 
       session[i].winner = drawData.winner;
+      saveSessionState();
       renderRows(i + 1);
 
       // Play Tada chime & burst animation
@@ -591,7 +885,7 @@ async function runDraws() {
 
       // Check if paused after revealing item
       if (isPaused) {
-        setStatus(`⏸️ Undian dijeda (${i + 1}/${session.length} selesai). Klik "Lanjut" (atau tekan P/Spasi) untuk meneruskan.`);
+        setStatus(`Undian dijeda (${i + 1}/${session.length} selesai). Klik "Lanjut" atau tekan P/Spasi untuk meneruskan.`, "paused");
         while (isPaused) {
           await sleep(100);
         }
@@ -603,28 +897,30 @@ async function runDraws() {
       }
     }
 
-    setStatus(`🎉 Sesi selesai! Semua ${session.length} doorprize telah sukses diundi.`);
+    setStatus(`Sesi selesai. Semua ${session.length} doorprize telah sukses diundi.`, "complete");
     phase = "idle";
-    startBtn.textContent = "Sesi Baru";
+    saveSessionState();
+    setStartButton("Sesi Baru", "btn-primary");
 
     // Grand Celebration
     triggerConfetti();
     playCelebration();
   } catch (err) {
-    setStatus(`Error: ${err.message}`);
+    setStatus(`Error: ${err.message}`, "error");
     phase = "idle";
-    startBtn.textContent = "Ulangi Undian";
+    setStartButton("Ulangi Undian", "btn-primary");
   } finally {
     startBtn.disabled = false;
     pauseBtn.style.display = "none";
     isPaused = false;
     updateModeButtonUI();
+    updateResetButtonUI();
   }
 }
 
 function animateReveal(cell, decoys, finalName) {
   return new Promise((resolve) => {
-    const pool = decoys && decoys.length ? decoys : [finalName];
+    const pool = decoys && decoys.length ? decoys : ["...", finalName];
     const totalTicks = 16;
     let delay = 45;
     let i = 0;
@@ -672,15 +968,55 @@ if (modeBtn) {
       } else {
         vipState = "idle";
         renderRows(-1);
-        startBtn.textContent = "Mulai Undian";
-        startBtn.className = "btn btn-primary";
+        setStartButton("Mulai Undian", "btn-primary");
         setStatus(
-          `${getRemainingPrizeCount()} doorprize siap diundi. Klik "Mulai Undian" (atau Spasi) untuk mulai.`
+          `${getRemainingPrizeCount()} doorprize siap diundi. Klik "Mulai Undian" atau tekan Spasi untuk mulai.`,
+          "ready"
         );
       }
     }
 
     updateModeButtonUI();
+    updateResetButtonUI();
+    if (session.length > 0 && phase !== "idle") {
+      saveSessionState();
+    }
+  });
+}
+
+if (resetBtn) {
+  resetBtn.addEventListener("click", () => {
+    if (
+      phase === "drawing" ||
+      vipState === "spinning" ||
+      vipState === "stopping"
+    ) {
+      return;
+    }
+    if (session.some((s) => s.winner) && getRemainingPrizeCount() > 0) {
+      if (!window.confirm("Reset sesi saat ini dan mulai dari awal?")) {
+        return;
+      }
+    }
+    clearSessionState();
+    session = Array.from({ length: 10 }, (_, i) => ({
+      prize: `Doorprize ${i + 1}`,
+      winner: null,
+    }));
+    phase = "idle";
+    vipState = "idle";
+    isPaused = false;
+    vipActiveIndex = -1;
+    if (pauseBtn) pauseBtn.style.display = "none";
+    setStartButton("Mulai Undian", "btn-primary");
+    setStatus(
+      'Klik "Mulai Undian" (atau tekan Spasi) untuk memulai undian doorprize.',
+      "idle"
+    );
+    renderRows(-1);
+    fetchParticipantCount();
+    updateModeButtonUI();
+    updateResetButtonUI();
   });
 }
 
@@ -690,7 +1026,8 @@ pauseBtn.addEventListener("click", () => {
 
 soundBtn.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
-  soundBtn.textContent = soundEnabled ? "🔊 Suara: ON" : "🔇 Suara: OFF";
+  soundBtn.textContent = soundEnabled ? "Suara: ON" : "Suara: OFF";
+  soundBtn.setAttribute("aria-pressed", String(soundEnabled));
   if (soundEnabled) playTick();
 });
 
@@ -708,7 +1045,6 @@ if (ratioBtn) {
 fullscreenBtn.addEventListener("click", () => {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
-    fullscreenBtn.textContent = "Keluar Layar Penuh";
   } else {
     document.exitFullscreen();
   }
@@ -760,8 +1096,4 @@ document.addEventListener("keydown", (e) => {
 // Initial Placeholder Render & Startup Sync
 applyRatioMode(getInitialRatioMode());
 fetchParticipantCount();
-session = Array.from({ length: 10 }, (_, i) => ({
-  prize: `Doorprize ${i + 1}`,
-  winner: null,
-}));
-renderRows(-1);
+restoreSessionState();

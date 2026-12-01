@@ -262,7 +262,14 @@ async function loadPrizeList() {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Gagal memulai sesi");
 
-    session = data.prizes.map((p) => ({ prize: p, winner: null }));
+    const items = Array.isArray(data.prizeItems)
+      ? data.prizeItems
+      : (data.prizes || []).map((name) => ({ row: null, name }));
+    session = items.map((item) => ({
+      prize: item.name,
+      prizeRow: item.row ?? null,
+      winner: null,
+    }));
     renderRows(-1);
 
     phase = "ready";
@@ -318,7 +325,10 @@ async function runDraws() {
       const drawRes = await fetch("/api/draw", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ doorprize: session[i].prize }),
+        body: JSON.stringify({
+          doorprize: session[i].prize,
+          prizeRow: session[i].prizeRow,
+        }),
       });
       const drawData = await drawRes.json();
       if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");

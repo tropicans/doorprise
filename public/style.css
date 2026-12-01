@@ -670,6 +670,53 @@ button:disabled,
   }
 }
 
+/* Redraw (Undi Ulang) inline button */
+.prize-table td.winner-name {
+  position: relative;
+}
+
+.winner-text {
+  display: inline-block;
+  max-width: calc(100% - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.redraw-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-structural);
+  background: var(--surface-stage);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.redraw-btn:hover:not(:disabled) {
+  opacity: 1;
+  color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  background: var(--bg-primary);
+}
+
+.redraw-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
 /* Reduced Motion Accessibility (R-39) */
 @media (prefers-reduced-motion: reduce) {
   .prize-table tr,

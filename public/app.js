@@ -255,7 +255,12 @@ function renderRows(activeIndex) {
       winnerSpan.textContent = item.winner;
       winnerTd.appendChild(winnerSpan);
 
-      if (phase !== "drawing" && vipState !== "spinning" && vipState !== "stopping") {
+      if (
+        phase !== "drawing" &&
+        phase !== "paused" &&
+        vipState !== "spinning" &&
+        vipState !== "stopping"
+      ) {
         const redrawButton = document.createElement("button");
         redrawButton.type = "button";
         redrawButton.className = "redraw-btn";
@@ -533,7 +538,7 @@ async function redrawRow(index) {
     renderRows(drawMode === "vip" && phase === "ready" ? vipActiveIndex : -1);
     setStatus(`Error undi ulang: ${err.message}`);
   } finally {
-    startBtn.disabled = false;
+    startBtn.disabled = phase === "paused";
     if (resetBtn) resetBtn.disabled = false;
     updateModeButtonUI();
     updateResetButtonUI();
@@ -848,7 +853,7 @@ async function runDraws() {
         if (winnerTd) winnerTd.classList.remove("spinning");
         isPaused = true;
         phase = "paused";
-        pauseBtn.textContent = "▶️ Lanjut";
+        pauseBtn.textContent = "Lanjut";
         pauseBtn.className = "btn btn-warning";
         setStatus(
           `Error pada item ke-${i + 1}: ${err.message}. Klik "Lanjut" untuk mengulang item ini.`,

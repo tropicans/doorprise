@@ -1,0 +1,230 @@
+const { describe, it, beforeEach } = require("node:test");
+const assert = require("node:assert/strict");
+
+describe("sheets.js", () => {
+  let sheetsMod;
+  let mockClient;
+  let calls;
+
+  beforeEach(() => {
+    process.env.SPREADSHEET_ID = "test-spreadsheet-id";
+    process.env.GOOGLE_SERVICE_ACCOUNT_JSON = JSON.stringify({
+      client_email: "t@t.iam.gserviceaccount.com",
+      private_key: "k",
+    });
+
+    calls = [];
+    mockClient = {
+      spreadsheets: {
+        get: async (args) => {
+          calls.push(["spreadsheets.get", args]);
+          return {
+            data: {
+              sheets: [
+                { properties: { title: "PUTAR", sheetId: 1 } },
+                { properties: { title: "DATA", sheetId: 2 } },
+                { properties: { title: "MENANG", sheetId: 3 } },
+              ],
+            },
+          };
+        },
+        batchUpdate: async (args) => {
+          calls.push(["spreadsheets.batchUpdate", args]);
+          return { data: {} };
+        },
+        values: {
+          get: async (args) => {
+            calls.push(["values.get", args]);
+            return { data: { values: [] } };
+          },
+          update: async (args) => {
+            calls.push(["values.update", args]);
+            return { data: {} };
+          },
+          append: async (args) => {
+            calls.push(["values.append", args]);
+            return { data: {} };
+          },
+        },
+      },
+    };
+
+    const googleapisPath = require.resolve("googleapis");
+    require.cache[googleapisPath] = {
+      id: googleapisPath,
+      filename: googleapisPath,
+      loaded: true,
+      exports: {
+        google: {
+          auth: {
+            GoogleAuth: class MockGoogleAuth {
+              constructor(opts) {
+                this.opts = opts;
+              }
+            },
+          },
+          sheets: () => mockClient,
+        },
+      },
+    };
+
+    const sheetsPath = require.resolve("../sheets");
+    delete require.cache[sheetsPath];
+    sheetsMod = require("../sheets");
+  });
+
+  it("getPutarPrizes skips SUDAH and HOLD rows and keeps empty-status rows with 1-based row numbers", async () => {
+    mockClient.spreadsheets.values.get = async () => ({
+      data: {
+        values: [
+          ["Kulkas", "SUDAH"],
+          ["Sepeda", ""],
+          ["TV", "HOLD"],
+          ["", ""],
+          ["Laptop"],
+        ],
+      },
+    });
+
+    const prizes = await sheetsMod.getPutarPrizes();
+    assert.deepEqual(prizes, [
+      { row: 3, name: "Sepeda" },
+      { row: 6, name: "Laptop" },
+    ]);
+  });
+
+  it("getDataParticipants skips blank rows and preserves 1-based row numbers", async () => {
+    mockClient.spreadsheets.values.get = async () => ({
+      data: {
+        values: [["Andi"], ["   "], ["Budi"], []],
+      },
+    });
+
+    const participants = await sheetsMod.getDataParticipants();
+    assert.deepEqual(participants, [
+      { row: 2, name: "Andi" },
+      { row: 4, name: "Budi" },
+    ]);
+  });
+
+  it("deleteDataRow calls spreadsheets.batchUpdate with deleteDimension", async () => {
+    await sheetsMod.deleteDataRow(5);
+
+    const batchCall = calls.find((c) => c[0] === "spreadsheets.batchUpdate");
+    assert.ok(batchCall);
+    assert.deepEqual(batchCall[1].requestBody.requests[0], {
+      deleteDimension: {
+        range: {
+          sheetId: 2,
+          dimension: "ROWS",
+          startIndex: 4,
+          endIndex: 5,
+        },
+      },
+    });
+  });
+
+  it("appendWinner auto-creates MENANG with A1:D1 headers on 400 / not found", async () => {
+    mockClient.spreadsheets.get = async () => ({
+      data: {
+        sheets: [
+          { properties: { title: "PUTAR", sheetId: 1 } },
+          { properties: { title: "DATA", sheetId: 2 } },
+        ],
+      },
+    });
+
+    let appendAttempts = 0;
+    mockClient.spreadsheets.values.append = async (args) => {
+      calls.push(["values.append", args]);
+      appendAttempts += 1;
+      if (appendAttempts === 1) {
+        const err = new Error("Unable to parse range: MENANG!A:C");
+        err.code = 400;
+        throw err;
+      }
+      return { data: {} };
+    };
+
+    await sheetsMod.appendWinner("Sepeda", "Andi");
+
+    const addSheetCall = calls.find(
+      (c) =>
+        c[0] === "spreadsheets.batchUpdate" &&
+        c[1].requestBody.requests[0].addSheet
+    );
+    assert.ok(addSheetCall);
+
+    const headerUpdateCall = calls.find(
+      (c) => c[0] === "values.update" && c[1].range === "MENANG!A1:D1"
+    );
+    assert.ok(headerUpdateCall);
+    assert.deepEqual(headerUpdateCall[1].requestBody.values, [
+      ["Doorprize", "Nama Pemenang", "Waktu", "Status"],
+    ]);
+
+    const secondAppend = calls.filter((c) => c[0] === "values.append")[1];
+    assert.ok(secondAppend);
+    assert.equal(secondAppend[1].requestBody.values[0][0], "Sepeda");
+    assert.equal(secondAppend[1].requestBody.values[0][1], "Andi");
+    assert.equal(typeof secondAppend[1].requestBody.values[0][2], "string");
+  });
+
+  it("appendWinner rethrows non-400 errors (e.g. 500)", async () => {
+    mockClient.spreadsheets.values.append = async () => {
+      const err = new Error("Internal Server Error");
+      err.code = 500;
+      throw err;
+    };
+
+    await assert.rejects(
+      () => sheetsMod.appendWinner("Sepeda", "Andi"),
+      /Internal Server Error/
+    );
+  });
+
+  it("markPutarPrizeDone writes SUDAH to PUTAR!B{row}", async () => {
+    await sheetsMod.markPutarPrizeDone(4);
+
+    const updateCall = calls.find((c) => c[0] === "values.update");
+    assert.ok(updateCall);
+    assert.equal(updateCall[1].range, "PUTAR!B4");
+    assert.deepEqual(updateCall[1].requestBody.values, [["SUDAH"]]);
+  });
+
+  it("disqualifyWinnerInMenang searches bottom-to-top, ensures D1 is Status, and writes DISKUALIFIKASI", async () => {
+    mockClient.spreadsheets.values.get = async (args) => {
+      calls.push(["values.get", args]);
+      if (args.range === "MENANG!A2:D100000") {
+        return {
+          data: {
+            values: [
+              ["Sepeda", "Andi", "t1", ""],
+              ["Sepeda", "Andi", "t2", "DISKUALIFIKASI"],
+              ["Sepeda", "Andi", "t3", ""],
+            ],
+          },
+        };
+      }
+      if (args.range === "MENANG!D1") {
+        return { data: { values: [] } };
+      }
+      return { data: { values: [] } };
+    };
+
+    const res = await sheetsMod.disqualifyWinnerInMenang("Sepeda", "Andi");
+    assert.deepEqual(res, { updated: true, row: 4 });
+
+    const headerUpdate = calls.find(
+      (c) => c[0] === "values.update" && c[1].range === "MENANG!D1"
+    );
+    assert.ok(headerUpdate);
+    assert.deepEqual(headerUpdate[1].requestBody.values, [["Status"]]);
+
+    const rowUpdate = calls.find(
+      (c) => c[0] === "values.update" && c[1].range === "MENANG!D4"
+    );
+    assert.ok(rowUpdate);
+    assert.deepEqual(rowUpdate[1].requestBody.values, [["DISKUALIFIKASI"]]);
+  });
+});

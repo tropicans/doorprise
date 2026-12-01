@@ -723,12 +723,25 @@ document.addEventListener("fullscreenchange", () => {
 
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
-  if (e.code === "Space" || e.code === "Enter") {
+  const isPresenterTrigger =
+    e.code === "Space" ||
+    e.code === "Enter" ||
+    e.code === "ArrowRight" ||
+    e.code === "PageDown";
+  if (isPresenterTrigger) {
     e.preventDefault();
-    if (phase === "drawing" || phase === "paused") {
-      togglePause();
-    } else if (!startBtn.disabled) {
-      startBtn.click();
+    if (drawMode === "vip") {
+      if (vipState === "spinning" && !startBtn.disabled) {
+        startBtn.click();
+      } else if ((phase === "idle" || vipState === "ready") && !startBtn.disabled) {
+        startBtn.click();
+      }
+    } else {
+      if (phase === "drawing" || phase === "paused") {
+        togglePause();
+      } else if (!startBtn.disabled) {
+        startBtn.click();
+      }
     }
   } else if (e.key === "p" || e.key === "P") {
     e.preventDefault();

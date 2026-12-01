@@ -72,9 +72,9 @@ async function ensureMenangSheetExists() {
   await withRetry(() =>
     sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${MENANG_SHEET_NAME}!A1:C1`,
+      range: `${MENANG_SHEET_NAME}!A1:D1`,
       valueInputOption: "RAW",
-      requestBody: { values: [["Doorprize", "Nama Pemenang", "Waktu"]] },
+      requestBody: { values: [["Doorprize", "Nama Pemenang", "Waktu", "Status"]] },
     })
   );
 }
@@ -189,10 +189,63 @@ async function appendWinner(doorprizeName, winnerName) {
   }
 }
 
+async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
+  const targetPrize = (doorprizeName || "").trim();
+  const targetWinner = (winnerName || "").trim();
+
+  const res = await withRetry(() =>
+    sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${MENANG_SHEET_NAME}!A2:D100000`,
+    })
+  );
+  const rows = res.data.values || [];
+
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i] || [];
+    const prize = (r[0] || "").trim();
+    const winner = (r[1] || "").trim();
+    const status = (r[3] || "").trim().toUpperCase();
+    if (prize === targetPrize && winner === targetWinner && status !== "DISKUALIFIKASI") {
+      const rowNumber = i + 2;
+      const headerRes = await withRetry(() =>
+        sheets.spreadsheets.values.get({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `${MENANG_SHEET_NAME}!D1`,
+        })
+      );
+      const headerVal = ((headerRes.data.values && headerRes.data.values[0] && headerRes.data.values[0][0]) || "").trim();
+      if (!headerVal) {
+        await withRetry(() =>
+          sheets.spreadsheets.values.update({
+            spreadsheetId: SPREADSHEET_ID,
+            range: `${MENANG_SHEET_NAME}!D1`,
+            valueInputOption: "RAW",
+            requestBody: { values: [["Status"]] },
+          })
+        );
+      }
+
+      await withRetry(() =>
+        sheets.spreadsheets.values.update({
+          spreadsheetId: SPREADSHEET_ID,
+          range: `${MENANG_SHEET_NAME}!D${rowNumber}`,
+          valueInputOption: "RAW",
+          requestBody: { values: [["DISKUALIFIKASI"]] },
+        })
+      );
+      return { updated: true, row: rowNumber };
+    }
+  }
+
+  return { updated: false, row: null };
+}
+
 module.exports = {
   getPutarPrizes,
   getDataParticipants,
   deleteDataRow,
   appendWinner,
   markPutarPrizeDone,
+  disqualifyWinnerInMenang,
 };

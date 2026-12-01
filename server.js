@@ -11,6 +11,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/session/start", handlers.sessionStart);
 app.post("/api/draw", handlers.draw);
+app.post("/api/redraw", handlers.redraw);
 app.get("/api/participants/count", handlers.participantsCount);
 
 app.listen(PORT, () => {

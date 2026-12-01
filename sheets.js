@@ -97,8 +97,33 @@ async function readNameColumn(sheetName) {
 }
 
 async function getPutarPrizes() {
-  const items = await readNameColumn(PUTAR_SHEET_NAME);
-  return items.map((i) => i.name);
+  const res = await withRetry(() =>
+    sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${PUTAR_SHEET_NAME}!A2:B100000`,
+    })
+  );
+  const rows = res.data.values || [];
+  const items = [];
+  rows.forEach((r, i) => {
+    const name = (r[0] || "").trim();
+    const status = (r[1] || "").trim();
+    if (name && !status) {
+      items.push({ row: i + 2, name });
+    }
+  });
+  return items;
+}
+
+async function markPutarPrizeDone(rowNumber) {
+  await withRetry(() =>
+    sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${PUTAR_SHEET_NAME}!B${rowNumber}`,
+      valueInputOption: "RAW",
+      requestBody: { values: [["SUDAH"]] },
+    })
+  );
 }
 
 async function getDataParticipants() {
@@ -138,7 +163,9 @@ async function deleteDataRow(rowNumber) {
 // exists, is just this one call). Only pay for the sheetId lookup +
 // sheet-creation round trip on the very first winner of the whole event.
 async function appendWinner(doorprizeName, winnerName) {
-  const timestamp = new Date().toLocaleString("id-ID");
+  const timestamp = new Date().toLocaleString("id-ID", {
+    timeZone: process.env.TZ || "Asia/Jakarta",
+  });
   const doAppend = () =>
     sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
@@ -151,8 +178,14 @@ async function appendWinner(doorprizeName, winnerName) {
   try {
     await withRetry(doAppend, 0);
   } catch (err) {
-    await ensureMenangSheetExists();
-    await withRetry(doAppend);
+    const status = err?.code || err?.status || err?.response?.status;
+    const msg = String(err?.message || "");
+    if (status === 400 || /unable to parse range|not found/i.test(msg)) {
+      await ensureMenangSheetExists();
+      await withRetry(doAppend);
+    } else {
+      throw err;
+    }
   }
 }
 
@@ -161,4 +194,5 @@ module.exports = {
   getDataParticipants,
   deleteDataRow,
   appendWinner,
+  markPutarPrizeDone,
 };

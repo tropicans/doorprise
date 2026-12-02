@@ -28,8 +28,8 @@ describe("lib/handlers.js", () => {
       getPutarPrizes: async () => [{ row: 2, name: "Sepeda", isVip: false }],
       getVipPrizes: async () => [{ row: 2, name: "Mobil", isVip: true }],
       getDataParticipants: async () => [
-        { row: 2, name: "Andi" },
-        { row: 3, name: "Budi" },
+        { row: 2, name: "Andi", nik: "3201010101010001" },
+        { row: 3, name: "Budi", nik: "" },
       ],
       appendWinner: async () => {},
       deleteDataRow: async () => {},
@@ -279,7 +279,9 @@ describe("lib/handlers.js", () => {
     });
 
     it("returns 1-participant decoy fallback when only 1 participant remains", async () => {
-      mockSheets.getDataParticipants = async () => [{ row: 2, name: "Solo" }];
+      mockSheets.getDataParticipants = async () => [
+        { row: 2, name: "Solo", nik: "3201010101010001" },
+      ];
       const res = createMockRes();
       await handlers.draw(
         { method: "POST", body: { doorprize: "Sepeda", prizeRow: 2 } },
@@ -288,8 +290,22 @@ describe("lib/handlers.js", () => {
 
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.winner, "Solo");
+      assert.equal(res.body.winnerNik, "3201010101010001");
       assert.deepEqual(res.body.decoys, ["...", "Solo"]);
       assert.equal(res.body.remaining, 0);
+    });
+
+    it("returns empty winnerNik when participant has no nik", async () => {
+      mockSheets.getDataParticipants = async () => [{ row: 2, name: "TanpaNik" }];
+      const res = createMockRes();
+      await handlers.draw(
+        { method: "POST", body: { doorprize: "Sepeda", prizeRow: 2 } },
+        res
+      );
+
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.winner, "TanpaNik");
+      assert.equal(res.body.winnerNik, "");
     });
   });
 
@@ -335,7 +351,9 @@ describe("lib/handlers.js", () => {
     });
 
     it("disqualifies previous winner, appends new winner, deletes from DATA, and returns payload", async () => {
-      mockSheets.getDataParticipants = async () => [{ row: 5, name: "Citra" }];
+      mockSheets.getDataParticipants = async () => [
+        { row: 5, name: "Citra", nik: "9988776655443322" },
+      ];
       const res = createMockRes();
       await handlers.redraw(
         {
@@ -347,6 +365,7 @@ describe("lib/handlers.js", () => {
 
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.winner, "Citra");
+      assert.equal(res.body.winnerNik, "9988776655443322");
       assert.deepEqual(res.body.decoys, ["...", "Citra"]);
       assert.equal(res.body.remaining, 0);
 

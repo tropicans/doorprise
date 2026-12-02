@@ -127,17 +127,31 @@ describe("sheets.js", () => {
     ]);
   });
 
-  it("getDataParticipants skips blank rows and preserves 1-based row numbers", async () => {
-    mockClient.spreadsheets.values.get = async () => ({
-      data: {
-        values: [["Andi"], ["   "], ["Budi"], []],
-      },
-    });
+  it("getDataParticipants requests DATA!A2:B100000, trims nik, skips blank rows, and preserves 1-based row numbers", async () => {
+    mockClient.spreadsheets.values.get = async (args) => {
+      calls.push(["values.get", args]);
+      return {
+        data: {
+          values: [
+            ["Andi", " 3201010101010001 "],
+            ["   ", "999999"],
+            ["Budi"],
+            [],
+            ["Citra", ""],
+          ],
+        },
+      };
+    };
 
     const participants = await sheetsMod.getDataParticipants();
+    const getCall = calls.find((c) => c[0] === "values.get");
+    assert.ok(getCall);
+    assert.equal(getCall[1].range, "DATA!A2:B100000");
+
     assert.deepEqual(participants, [
-      { row: 2, name: "Andi" },
-      { row: 4, name: "Budi" },
+      { row: 2, name: "Andi", nik: "3201010101010001" },
+      { row: 4, name: "Budi", nik: "" },
+      { row: 6, name: "Citra", nik: "" },
     ]);
   });
 

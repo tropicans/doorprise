@@ -152,7 +152,21 @@ async function appendVipPrizeDone(prizeName) {
 }
 
 async function getDataParticipants() {
-  return readNameColumn(DATA_SHEET_NAME);
+  const res = await withRetry(() =>
+    sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${DATA_SHEET_NAME}!A2:B100000`,
+    })
+  );
+  const rows = res.data.values || [];
+  const items = [];
+  rows.forEach((r, i) => {
+    const name = (r[0] || "").trim();
+    if (!name) return;
+    const nik = (r[1] || "").trim();
+    items.push({ row: i + 2, name, nik });
+  });
+  return items;
 }
 
 // Actually removes the row (shifting rows below it up) so DATA never

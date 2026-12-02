@@ -55,6 +55,7 @@ Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara liv
 - **Compatibility**: Harus tetap berjalan baik di Express lokal maupun Vercel serverless (`api/*.js`).
 - **Zero Build Step**: Frontend tetap menggunakan Vanilla HTML/CSS/JS di `public/` tanpa bundler agar mudah di-deploy dan diedit.
 - **Backward Compatibility**: Spreadsheet lama yang belum memiliki kolom `Status` di `PUTAR` harus tetap bisa dibaca (seluruh baris kosong di kolom B dianggap siap diundi).
+- **Post-Fix Container Rebuild**: Selalu jalankan `docker compose up -d --build` setelah melakukan fixing/perubahan kode aplikasi.
 
 ## Key Decisions
 

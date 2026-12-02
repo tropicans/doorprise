@@ -9,26 +9,26 @@ Requirements for Milestone v1.3 (Live Event Usability & Stage Clarity). Each map
 
 ### Operator Flow & Safety
 
-- [ ] **UXR-01**: Tombol utama membedakan state belum memuat hadiah (`"Muat Daftar Hadiah"`) dari state siap mengundi (`"Mulai Undian"` / `"Mulai Putar"`)
-- [ ] **UXR-02**: Tombol `Reset` selalu meminta konfirmasi modal selama ada pemenang di sesi (`session.some((s) => s.winner)`), termasuk setelah semua hadiah selesai diundi
-- [ ] **UXR-03**: Bar `.controls` bersifat `sticky` di bagian bawah pada viewport sempit/mobile (`<= 760px`) sehingga operator tidak kehilangan akses kontrol saat menggulir daftar hadiah
+- [x] **UXR-01**: Tombol utama membedakan state belum memuat hadiah (`"Muat Daftar Hadiah"`) dari state siap mengundi (`"Mulai Undian"` / `"Mulai Putar"`)
+- [x] **UXR-02**: Tombol `Reset` selalu meminta konfirmasi modal selama ada pemenang di sesi (`session.some((s) => s.winner)`), termasuk setelah semua hadiah selesai diundi
+- [x] **UXR-03**: Bar `.controls` bersifat `sticky` di bagian bawah pada viewport sempit/mobile (`<= 760px`) sehingga operator tidak kehilangan akses kontrol saat menggulir daftar hadiah
 
 ### Stage Clarity & Audience Focus
 
-- [ ] **UXR-04**: Pemenang terbaru mempertahankan sorotan visual persisten (`.is-latest-winner`) hingga hadiah berikutnya mulai diundi atau sesi direset
-- [ ] **UXR-05**: Animasi `flicker` (`opacity` berkedip cepat) dihapus dari `.winner-name.spinning` agar nyaman dilihat di proyektor/LED besar
-- [ ] **UXR-06**: Tersedia toggle "Mode Panggung" (tombol & shortcut `H`) yang menyembunyikan kontrol utilitas teknis dan tombol `↻` agar layar audiens tampil bersih saat acara live
+- [x] **UXR-04**: Pemenang terbaru mempertahankan sorotan visual persisten (`.is-latest-winner`) hingga hadiah berikutnya mulai diundi atau sesi direset
+- [x] **UXR-05**: Animasi `flicker` (`opacity` berkedip cepat) dihapus dari `.winner-name.spinning` agar nyaman dilihat di proyektor/LED besar
+- [x] **UXR-06**: Tersedia toggle "Mode Panggung" (tombol & shortcut `H`) yang menyembunyikan kontrol utilitas teknis dan tombol `↻` agar layar audiens tampil bersih saat acara live
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| UXR-01 | Phase 8 | Pending |
-| UXR-02 | Phase 8 | Pending |
-| UXR-03 | Phase 8 | Pending |
-| UXR-04 | Phase 9 | Pending |
-| UXR-05 | Phase 9 | Pending |
-| UXR-06 | Phase 9 | Pending |
+| UXR-01 | Phase 8 | Complete |
+| UXR-02 | Phase 8 | Complete |
+| UXR-03 | Phase 8 | Complete |
+| UXR-04 | Phase 9 | Complete |
+| UXR-05 | Phase 9 | Complete |
+| UXR-06 | Phase 9 | Complete |
 
 **Coverage:**
 

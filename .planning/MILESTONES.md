@@ -1,5 +1,16 @@
 # Milestones
 
+## v1.3 Live Event Usability & Stage Clarity (Shipped: 2026-12-02)
+
+**Phases completed:** 2 phases (Phases 8–9), 2 plans
+
+**Key accomplishments:**
+
+- Distinct `"Muat Daftar Hadiah"` initial CTA, completed-session `Reset` confirmation guard, and sticky `.controls` on mobile/narrow screens.
+- Persistent `.is-latest-winner` highlight on the newest winner, removal of distracting `flicker` opacity animation on LED/projectors, and "Mode Panggung" (`H`) toggle to hide technical utility controls.
+
+---
+
 ## v1.2 UI, Audio & Live UX Polish (Shipped: 2026-12-01)
 
 **Phases completed:** 3 phases (Phases 5–7), 3 plans

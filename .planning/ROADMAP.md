@@ -4,7 +4,7 @@
 
 - ✅ **v1.1 Live Event & Multi-Screen Enhancements** - Phases 1-4 (shipped 2026-12-01)
 - ✅ **v1.2 UI, Audio & Live UX Polish** - Phases 5-7 (shipped 2026-12-01)
-- 🚧 **v1.3 Live Event Usability & Stage Clarity** - Phases 8-9 (in progress)
+- ✅ **v1.3 Live Event Usability & Stage Clarity** - Phases 8-9 (shipped 2026-12-02)
 
 ## Phases
 
@@ -30,8 +30,8 @@
 
 **Milestone Goal:** Menghilangkan seluruh friksi operasional bagi Operator/MC dan meningkatkan kejelasan visual bagi Audiens saat acara live berlangsung.
 
-- [ ] **Phase 8: Operator Flow, Safety & Mobile Controls** - Distinct `"Muat Daftar Hadiah"` initial CTA, unconditional `Reset` confirmation when winners exist, and sticky `.controls` on mobile/narrow viewports
-- [ ] **Phase 9: Stage Clarity, Winner Spotlight & Presenter Focus** - Persistent `.is-latest-winner` highlight, removal of distracting `flicker` animation, and optional "Mode Panggung" (`H`) to hide technical utility controls
+- [x] **Phase 8: Operator Flow, Safety & Mobile Controls** - Distinct `"Muat Daftar Hadiah"` initial CTA, unconditional `Reset` confirmation when winners exist, and sticky `.controls` on mobile/narrow viewports (completed 2026-12-02)
+- [x] **Phase 9: Stage Clarity, Winner Spotlight & Presenter Focus** - Persistent `.is-latest-winner` highlight, removal of distracting `flicker` animation, and optional "Mode Panggung" (`H`) to hide technical utility controls (completed 2026-12-02)
 
 ## Phase Details
 

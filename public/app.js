@@ -4,6 +4,7 @@ const prizeBodyLeft = document.getElementById("prize-body-left");
 const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
+const stageModeBtn = document.getElementById("stage-mode-btn");
 const modeBtn = document.getElementById("mode-btn");
 const resetBtn = document.getElementById("reset-btn");
 const pauseBtn = document.getElementById("pause-btn");
@@ -29,12 +30,15 @@ const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "4:3": "4:3" 
 const RATIO_STORAGE_KEY = "doorprize_ratio";
 const SOUND_ENABLED_STORAGE_KEY = "doorprize_sound_enabled";
 const SOUND_VOLUME_STORAGE_KEY = "doorprize_sound_volume";
+const STAGE_MODE_STORAGE_KEY = "doorprize_stage_mode";
 const SESSION_STORAGE_KEY = "doorprize_session_state";
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
 let isPaused = false;
 let soundEnabled = true;
 let soundVolume = 1.0;
+let stageMode = false;
+let latestWinnerIndex = -1;
 let currentRatioMode = "auto";
 let remainingParticipants = null;
 let drawMode = "auto"; // "auto" | "vip"
@@ -311,6 +315,7 @@ function renderRows(activeIndex) {
     const tr = document.createElement("tr");
     tr.dataset.index = i;
     if (item.winner) tr.classList.add("won");
+    if (item.winner && i === latestWinnerIndex) tr.classList.add("is-latest-winner");
     if (i === activeIndex && !item.winner) tr.classList.add("active");
 
     const prizeTd = document.createElement("td");
@@ -658,6 +663,7 @@ async function redrawRow(index) {
     if (winnerTd) winnerTd.classList.remove("spinning");
 
     session[index].winner = data.winner;
+    latestWinnerIndex = index;
     saveSessionState();
 
     if (drawMode === "vip" && phase === "ready") {
@@ -828,6 +834,7 @@ async function stopVipSpin() {
     await animateReveal(winnerTd, drawData.decoys, drawData.winner);
 
     session[idx].winner = drawData.winner;
+    latestWinnerIndex = idx;
     saveSessionState();
     renderRows(idx + 1);
 
@@ -892,6 +899,7 @@ async function loadPrizeList() {
       prizeRow: item.row ?? null,
       winner: null,
     }));
+    latestWinnerIndex = -1;
     fetchParticipantCount();
 
     if (session.length === 0) {
@@ -1020,6 +1028,7 @@ async function runDraws() {
       await animateReveal(winnerTd, drawData.decoys, drawData.winner);
 
       session[i].winner = drawData.winner;
+      latestWinnerIndex = i;
       saveSessionState();
       renderRows(i + 1);
 
@@ -1156,6 +1165,7 @@ if (resetBtn) {
     vipState = "idle";
     isPaused = false;
     vipActiveIndex = -1;
+    latestWinnerIndex = -1;
     if (pauseBtn) pauseBtn.style.display = "none";
     const emptyTitleEl = document.getElementById("empty-title");
     const emptyDescEl = document.getElementById("empty-desc");
@@ -1209,6 +1219,37 @@ if (ratioBtn) {
       localStorage.setItem(RATIO_STORAGE_KEY, nextMode);
     } catch (_) {}
     applyRatioMode(nextMode);
+  });
+}
+
+function applyStageMode(enabled) {
+  stageMode = Boolean(enabled);
+  if (stageEl) {
+    stageEl.dataset.stageMode = String(stageMode);
+  }
+  if (stageModeBtn) {
+    stageModeBtn.textContent = stageMode ? "Panggung: ON" : "Panggung: OFF";
+    stageModeBtn.setAttribute("aria-pressed", String(stageMode));
+    stageModeBtn.className = stageMode ? "btn btn-vip" : "btn btn-outline";
+  }
+}
+
+function restoreStageMode() {
+  try {
+    const saved = localStorage.getItem(STAGE_MODE_STORAGE_KEY);
+    if (saved === "true") applyStageMode(true);
+    else applyStageMode(false);
+  } catch (_) {
+    applyStageMode(false);
+  }
+}
+
+if (stageModeBtn) {
+  stageModeBtn.addEventListener("click", () => {
+    applyStageMode(!stageMode);
+    try {
+      localStorage.setItem(STAGE_MODE_STORAGE_KEY, String(stageMode));
+    } catch (_) {}
   });
 }
 
@@ -1272,11 +1313,15 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "m" || e.key === "M") {
     e.preventDefault();
     soundBtn.click();
+  } else if (e.key === "h" || e.key === "H") {
+    e.preventDefault();
+    if (stageModeBtn) stageModeBtn.click();
   }
 });
 
 // Initial Placeholder Render & Startup Sync
 applyRatioMode(getInitialRatioMode());
 restoreAudioPreferences();
+restoreStageMode();
 fetchParticipantCount();
 restoreSessionState();

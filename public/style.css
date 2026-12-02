@@ -297,6 +297,15 @@ button:disabled,
   font-weight: 800;
 }
 
+.prize-table tr.won.is-latest-winner td {
+  background-color: #24303C;
+  border-color: var(--accent-primary);
+}
+
+.prize-table tr.won.is-latest-winner td.winner-name {
+  color: var(--accent-primary-hover);
+}
+
 .prize-table tr.won-burst {
   border-radius: var(--radius-control);
   animation: popReveal 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -311,13 +320,6 @@ button:disabled,
 .prize-table td.winner-name.spinning {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  animation: flicker 0.08s linear infinite;
-}
-
-@keyframes flicker {
-  0% { opacity: 1; }
-  50% { opacity: 0.55; }
-  100% { opacity: 1; }
 }
 
 /* Operator Control Bar */
@@ -744,6 +746,15 @@ button:disabled,
   cursor: not-allowed;
 }
 
+/* Stage Mode (H): Hide technical utility controls & inline redraw for clean audience view */
+.stage[data-stage-mode="true"] .buttons-utility > :not(#stage-mode-btn) {
+  display: none !important;
+}
+
+.stage[data-stage-mode="true"] .redraw-btn {
+  display: none;
+}
+
 /* Reduced Motion Accessibility (R-39) */
 @media (prefers-reduced-motion: reduce) {
   .prize-table tr,
@@ -751,8 +762,7 @@ button:disabled,
     transition: none;
   }
 
-  .prize-table tr.won-burst,
-  .prize-table td.winner-name.spinning {
+  .prize-table tr.won-burst {
     animation: none;
   }
 }

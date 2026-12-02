@@ -100,7 +100,7 @@ async function getPutarPrizes() {
   const res = await withRetry(() =>
     sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${PUTAR_SHEET_NAME}!A2:B100000`,
+      range: `${PUTAR_SHEET_NAME}!A2:C100000`,
     })
   );
   const rows = res.data.values || [];
@@ -108,8 +108,9 @@ async function getPutarPrizes() {
   rows.forEach((r, i) => {
     const name = (r[0] || "").trim();
     const status = (r[1] || "").trim();
+    const vipMarker = (r[2] || "").trim().toUpperCase();
     if (name && !status) {
-      items.push({ row: i + 2, name });
+      items.push({ row: i + 2, name, isVip: vipMarker === "VIP" });
     }
   });
   return items;

@@ -73,23 +73,32 @@ describe("sheets.js", () => {
     sheetsMod = require("../sheets");
   });
 
-  it("getPutarPrizes skips SUDAH and HOLD rows and keeps empty-status rows with 1-based row numbers", async () => {
-    mockClient.spreadsheets.values.get = async () => ({
-      data: {
-        values: [
-          ["Kulkas", "SUDAH"],
-          ["Sepeda", ""],
-          ["TV", "HOLD"],
-          ["", ""],
-          ["Laptop"],
-        ],
-      },
-    });
+  it("getPutarPrizes requests A2:C100000, skips SUDAH and HOLD rows, and marks VIP rows from Column C", async () => {
+    mockClient.spreadsheets.values.get = async (args) => {
+      calls.push(["values.get", args]);
+      return {
+        data: {
+          values: [
+            ["Kulkas", "SUDAH", ""],
+            ["Sepeda", "", ""],
+            ["TV", "HOLD", "VIP"],
+            ["", "", ""],
+            ["Laptop", "", "vip"],
+            ["Motor", "", "  VIP  "],
+          ],
+        },
+      };
+    };
 
     const prizes = await sheetsMod.getPutarPrizes();
+    const getCall = calls.find((c) => c[0] === "values.get");
+    assert.ok(getCall);
+    assert.equal(getCall[1].range, "PUTAR!A2:C100000");
+
     assert.deepEqual(prizes, [
-      { row: 3, name: "Sepeda" },
-      { row: 6, name: "Laptop" },
+      { row: 3, name: "Sepeda", isVip: false },
+      { row: 6, name: "Laptop", isVip: true },
+      { row: 7, name: "Motor", isVip: true },
     ]);
   });
 

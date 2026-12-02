@@ -93,20 +93,69 @@ describe("lib/handlers.js", () => {
       assert.equal(res.statusCode, 400);
     });
 
-    it("returns 200 with prizes and prizeItems and caps at PRIZES_PER_SESSION", async () => {
-      const manyPrizes = Array.from({ length: 15 }, (_, i) => ({
-        row: i + 2,
-        name: `Hadiah ${i + 1}`,
-      }));
-      mockSheets.getPutarPrizes = async () => manyPrizes;
+    it("returns 200 with sequential regular prizes (!isVip) capped at PRIZES_PER_SESSION", async () => {
+      const mixedPrizes = [
+        { row: 2, name: "VIP Awal", isVip: true },
+        ...Array.from({ length: 12 }, (_, i) => ({
+          row: i + 3,
+          name: `Hadiah ${i + 1}`,
+          isVip: false,
+        })),
+        { row: 15, name: "VIP Akhir", isVip: true },
+      ];
+      mockSheets.getPutarPrizes = async () => mixedPrizes;
 
       const res = createMockRes();
       await handlers.sessionStart({ method: "GET" }, res);
 
       assert.equal(res.statusCode, 200);
+      assert.equal(res.body.mode, "auto");
       assert.equal(res.body.prizes.length, 10);
       assert.equal(res.body.prizeItems.length, 10);
+      assert.deepEqual(
+        res.body.prizes,
+        Array.from({ length: 10 }, (_, i) => `Hadiah ${i + 1}`)
+      );
       assert.equal(res.body.prizes[0], res.body.prizeItems[0].name);
+    });
+
+    it("returns 200 with all VIP prizes in sequential order without 10-item cap when mode=vip", async () => {
+      const mixedPrizes = [
+        { row: 2, name: "Reguler 1", isVip: false },
+        ...Array.from({ length: 12 }, (_, i) => ({
+          row: i + 3,
+          name: `VIP ${i + 1}`,
+          isVip: true,
+        })),
+      ];
+      mockSheets.getPutarPrizes = async () => mixedPrizes;
+
+      const res = createMockRes();
+      await handlers.sessionStart({ method: "GET", query: { mode: "vip" } }, res);
+
+      assert.equal(res.statusCode, 200);
+      assert.equal(res.body.mode, "vip");
+      assert.equal(res.body.prizes.length, 12);
+      assert.deepEqual(
+        res.body.prizes,
+        Array.from({ length: 12 }, (_, i) => `VIP ${i + 1}`)
+      );
+    });
+
+    it("returns 400 when no matching regular or VIP prizes are available", async () => {
+      mockSheets.getPutarPrizes = async () => [
+        { row: 2, name: "VIP Only", isVip: true },
+      ];
+      const resAuto = createMockRes();
+      await handlers.sessionStart({ method: "GET" }, resAuto);
+      assert.equal(resAuto.statusCode, 400);
+
+      mockSheets.getPutarPrizes = async () => [
+        { row: 2, name: "Regular Only", isVip: false },
+      ];
+      const resVip = createMockRes();
+      await handlers.sessionStart({ method: "GET", url: "/api/session/start?mode=vip" }, resVip);
+      assert.equal(resVip.statusCode, 400);
     });
   });
 

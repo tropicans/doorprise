@@ -3,39 +3,39 @@
 **Defined:** 2026-12-02
 **Core Value:** Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara live, dengan pencatatan pemenang yang akurat dan otomatis ke Google Sheets.
 
-## v1.3 Requirements
+## v1.4 Requirements
 
-Requirements for Milestone v1.3 (Live Event Usability & Stage Clarity). Each maps to roadmap phases.
+Requirements for Milestone v1.4 (Security Hardening: Critical to Medium). Each maps to roadmap phases.
 
-### Operator Flow & Safety
+### Dependency, RNG & Input Hardening
 
-- [x] **UXR-01**: Tombol utama membedakan state belum memuat hadiah (`"Muat Daftar Hadiah"`) dari state siap mengundi (`"Mulai Undian"` / `"Mulai Putar"`)
-- [x] **UXR-02**: Tombol `Reset` selalu meminta konfirmasi modal selama ada pemenang di sesi (`session.some((s) => s.winner)`), termasuk setelah semua hadiah selesai diundi
-- [x] **UXR-03**: Bar `.controls` bersifat `sticky` di bagian bawah pada viewport sempit/mobile (`<= 760px`) sehingga operator tidak kehilangan akses kontrol saat menggulir daftar hadiah
+- [ ] **SEC-01**: Kerentanan dependensi produksi (`proxy-addr`, `body-parser`, `qs`) diperbaiki melalui `npm audit fix` tanpa breaking changes
+- [ ] **SEC-02**: Seluruh pengundian pemenang dan pengacakan decoy/hadiah di `lib/handlers.js` dan `lib/shuffle.js` menggunakan CSPRNG `crypto.randomInt()`
+- [ ] **SEC-03**: Input API (`doorprize`, `previousWinner`) dibatasi panjangnya (`<= 200` karakter), payload Express JSON dibatasi `16kb`, dan error HTTP 500 mengembalikan pesan generik tanpa membocorkan detail internal ke client
 
-### Stage Clarity & Audience Focus
+### Auth Hardening, Rate Limiting & Security Headers
 
-- [x] **UXR-04**: Pemenang terbaru mempertahankan sorotan visual persisten (`.is-latest-winner`) hingga hadiah berikutnya mulai diundi atau sesi direset
-- [x] **UXR-05**: Animasi `flicker` (`opacity` berkedip cepat) dihapus dari `.winner-name.spinning` agar nyaman dilihat di proyektor/LED besar
-- [x] **UXR-06**: Tersedia toggle "Mode Panggung" (tombol & shortcut `H`) yang menyembunyikan kontrol utilitas teknis dan tombol `↻` agar layar audiens tampil bersih saat acara live
+- [ ] **SEC-04**: Endpoint `POST /api/auth/verify` dilindungi rate limiter per IP (maksimal 5 percobaan gagal per menit dengan lockout sementara) untuk mencegah brute-force `ADMIN_PIN`
+- [ ] **SEC-05**: Verifikasi `ADMIN_PIN` menerbitkan HMAC-signed session token (berlaku 12 jam) sehingga browser tidak menyimpan atau mengirim PIN mentah di setiap request
+- [ ] **SEC-06**: `server.js` dan `vercel.json` menerapkan HTTP Security Headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) dan menonaktifkan header `X-Powered-By`
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| UXR-01 | Phase 8 | Complete |
-| UXR-02 | Phase 8 | Complete |
-| UXR-03 | Phase 8 | Complete |
-| UXR-04 | Phase 9 | Complete |
-| UXR-05 | Phase 9 | Complete |
-| UXR-06 | Phase 9 | Complete |
+| SEC-01 | Phase 10 | Pending |
+| SEC-02 | Phase 10 | Pending |
+| SEC-03 | Phase 10 | Pending |
+| SEC-04 | Phase 11 | Pending |
+| SEC-05 | Phase 11 | Pending |
+| SEC-06 | Phase 11 | Pending |
 
 **Coverage:**
 
-- v1.3 requirements: 6 total
+- v1.4 requirements: 6 total
 - Mapped to phases: 6
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-02*
-*Last updated: 2026-12-02 after Milestone v1.3 initialization*
+*Last updated: 2026-12-02 after Milestone v1.4 initialization*

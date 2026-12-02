@@ -5,6 +5,7 @@
 - ✅ **v1.1 Live Event & Multi-Screen Enhancements** - Phases 1-4 (shipped 2026-12-01)
 - ✅ **v1.2 UI, Audio & Live UX Polish** - Phases 5-7 (shipped 2026-12-01)
 - ✅ **v1.3 Live Event Usability & Stage Clarity** - Phases 8-9 (shipped 2026-12-02)
+- 🚧 **v1.4 Security Hardening** - Phases 10-11 (in progress)
 
 ## Phases
 
@@ -32,6 +33,13 @@
 
 - [x] **Phase 8: Operator Flow, Safety & Mobile Controls** - Distinct `"Muat Daftar Hadiah"` initial CTA, unconditional `Reset` confirmation when winners exist, and sticky `.controls` on mobile/narrow viewports (completed 2026-12-02)
 - [x] **Phase 9: Stage Clarity, Winner Spotlight & Presenter Focus** - Persistent `.is-latest-winner` highlight, removal of distracting `flicker` animation, and optional "Mode Panggung" (`H`) to hide technical utility controls (completed 2026-12-02)
+
+### 🚧 v1.4 Security Hardening (In Progress)
+
+**Milestone Goal:** Menutup seluruh temuan keamanan Critical, High, dan Medium dari Security Audit tanpa mengubah alur operasional acara live.
+
+- [ ] **Phase 10: Dependency Audit, CSPRNG & Input/Error Hardening** - Run `npm audit fix`, switch draw/shuffle RNG to `crypto.randomInt()`, enforce input/body bounds, and sanitize HTTP 500 error responses
+- [ ] **Phase 11: Auth Hardening, Rate Limiting & Security Headers** - Add brute-force rate limiting on `/api/auth/verify`, issue HMAC-signed session tokens, and enforce HTTP Security Headers + disable `X-Powered-By` in `server.js` & `vercel.json`
 
 ## Phase Details
 

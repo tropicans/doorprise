@@ -8,17 +8,17 @@ Aplikasi web mesin undian doorprize dengan Google Sheets sebagai sumber data (`P
 
 Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara live, dengan pencatatan pemenang yang akurat dan otomatis ke Google Sheets.
 
-## Current Milestone: v1.3 Live Event Usability & Stage Clarity
+## Current Milestone: v1.4 Security Hardening
 
-**Goal:** Menghilangkan seluruh friksi operasional bagi Operator/MC dan meningkatkan kejelasan visual bagi Audiens saat acara live berlangsung.
+**Goal:** Menutup seluruh temuan keamanan Critical, High, dan Medium dari Security Audit tanpa mengubah alur operasional acara live.
 
 **Target features:**
-- Membedakan label klik pertama (`"Muat Daftar Hadiah"`) dari klik kedua (`"Mulai Undian"`/`"Mulai Putar"`) agar mental model jelas
-- Konfirmasi `Reset` tetap muncul meskipun seluruh hadiah dalam sesi sudah selesai diundi
-- Kontrol operator sticky di bagian bawah pada layar kecil/mobile (`<= 760px`)
-- Sorotan persisten `.is-latest-winner` pada pemenang terbaru hingga undian berikutnya
-- Menghapus animasi `flicker` pada teks berputar agar nyaman di proyektor/LED
-- Toggle opsional "Mode Panggung" (`H` atau tombol) untuk menyembunyikan kontrol utilitas teknis dan tombol `↻` saat acara live
+- Menutup kerentanan dependensi (`npm audit fix`: `proxy-addr`, `body-parser`, `qs`)
+- Mengganti RNG undian (`Math.random()`) ke CSPRNG (`crypto.randomInt()`) di `lib/handlers.js` & `lib/shuffle.js`
+- Validasi batas panjang input (`<= 200` char), payload limit `16kb`, dan error message generik pada HTTP 500
+- Rate limiting brute-force protection pada `POST /api/auth/verify`
+- HMAC-signed session token menggantikan penyimpanan PIN mentah di `sessionStorage`
+- HTTP Security Headers (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`) & `app.disable("x-powered-by")` di `server.js` dan `vercel.json`
 
 ## Requirements
 
@@ -32,15 +32,16 @@ Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara liv
 - ✓ **VIP-01..03**: Mode undian `Otomatis` vs `Manual (VIP)`, `Mulai Putar` -> `Stop!`, dan shortcut wireless presenter (`ArrowRight`, `PageDown`, `Space`, `Enter`) — v1.1
 - ✓ **REL-01..03 & TEST-01**: Persistensi sesi `localStorage`, tombol `Undi Ulang` (Redraw), pemulihan error mid-session, dan unit test `node --test` — v1.1
 - ✓ **UIX-01..03, AUD-01..02, UX-01..02**: Touch target 44px, multi-line winner names, seamless layout, audio fanfare + volume persistence, modal konfirmasi Fullscreen-safe, HiDPI confetti, dan Tab-safe keys — v1.2
+- ✓ **UXR-01..06**: Distinct `"Muat Daftar Hadiah"` CTA, completed-session Reset guard, sticky mobile controls, `.is-latest-winner` spotlight, no `flicker`, dan Mode Panggung (`H`) — v1.3
 
 ### Active
 
-- [ ] **UXR-01**: Tombol utama membedakan state belum memuat hadiah (`"Muat Daftar Hadiah"`) dari state siap mengundi (`"Mulai Undian"` / `"Mulai Putar"`)
-- [ ] **UXR-02**: Tombol `Reset` selalu meminta konfirmasi modal selama ada pemenang di sesi (`session.some((s) => s.winner)`), termasuk setelah semua hadiah selesai diundi
-- [ ] **UXR-03**: Bar `.controls` bersifat `sticky` di bagian bawah pada viewport sempit/mobile (`<= 760px`) sehingga operator tidak kehilangan akses kontrol saat menggulir daftar hadiah
-- [ ] **UXR-04**: Pemenang terbaru mempertahankan sorotan visual persisten (`.is-latest-winner`) hingga hadiah berikutnya mulai diundi atau sesi direset
-- [ ] **UXR-05**: Animasi `flicker` (`opacity` berkedip cepat) dihapus dari `.winner-name.spinning` agar nyaman dilihat di proyektor/LED besar
-- [ ] **UXR-06**: Tersedia toggle "Mode Panggung" (tombol & shortcut `H`) yang menyembunyikan kontrol utilitas teknis dan tombol `↻` agar layar audiens tampil bersih saat acara live
+- [ ] **SEC-01**: Menutup kerentanan dependensi Critical/High/Moderate via `npm audit fix`
+- [ ] **SEC-02**: Menggunakan CSPRNG `crypto.randomInt()` untuk seluruh pengundian dan pengacakan di `lib/handlers.js` dan `lib/shuffle.js`
+- [ ] **SEC-03**: Membatasi panjang input API (`<= 200` char), batas JSON body (`16kb`), dan mengembalikan error generik pada HTTP 500 tanpa membocorkan stack/detail internal
+- [ ] **SEC-04**: Menerapkan rate limiting pada `POST /api/auth/verify` untuk mencegah brute-force `ADMIN_PIN`
+- [ ] **SEC-05**: Menerbitkan HMAC-signed session token saat verifikasi PIN berhasil sehingga browser tidak menyimpan/mengirim PIN mentah berulang kali
+- [ ] **SEC-06**: Menambahkan HTTP Security Headers (`CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`) dan menonaktifkan `X-Powered-By` di `server.js` dan `vercel.json`
 
 ### Out of Scope
 

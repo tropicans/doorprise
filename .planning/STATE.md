@@ -1,9 +1,9 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.3
-milestone_name: Live Event Usability & Stage Clarity
+milestone: v1.4
+milestone_name: Security Hardening
 status: planning
-last_updated: "2026-12-02T01:05:24.818Z"
+last_updated: "2026-12-02T01:13:38.117Z"
 last_activity: 2026-12-02
 progress:
   total_phases: 0
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-12-02 — Milestone v1.3 started
+Last activity: 2026-12-02 — Milestone v1.4 started
 
 ## Performance Metrics
 

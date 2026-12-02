@@ -21,6 +21,7 @@ const vipCounterEl = document.getElementById("vip-counter");
 const vipPrizeNameEl = document.getElementById("vip-prize-name");
 const vipWinnerBoxEl = document.getElementById("vip-winner-box");
 const vipWinnerTextEl = document.getElementById("vip-winner-text");
+const vipWinnerNikEl = document.getElementById("vip-winner-nik");
 const vipWinnerLockBadgeEl = document.getElementById("vip-winner-lock-badge");
 const vipRedrawBtn = document.getElementById("vip-redraw-btn");
 const vipInputRowEl = document.getElementById("vip-input-row");
@@ -343,6 +344,10 @@ function renderVipStage() {
       vipWinnerTextEl.textContent = "?????";
       vipWinnerTextEl.classList.add("is-pending");
     }
+    if (vipWinnerNikEl) {
+      vipWinnerNikEl.hidden = true;
+      vipWinnerNikEl.textContent = "";
+    }
     if (vipWinnerBoxEl) {
       vipWinnerBoxEl.classList.remove("is-spinning", "is-revealed");
     }
@@ -370,6 +375,15 @@ function renderVipStage() {
     } else {
       vipWinnerTextEl.textContent = "?????";
       vipWinnerTextEl.classList.add("is-pending");
+    }
+  }
+  if (vipWinnerNikEl && !isSpinningNow) {
+    if (isRevealed && currentItem.winnerNik) {
+      vipWinnerNikEl.textContent = `NIK: ${currentItem.winnerNik}`;
+      vipWinnerNikEl.hidden = false;
+    } else {
+      vipWinnerNikEl.hidden = true;
+      vipWinnerNikEl.textContent = "";
     }
   }
   if (vipWinnerBoxEl) {
@@ -427,10 +441,22 @@ function renderRows(activeIndex) {
       const winnerCell = document.createElement("div");
       winnerCell.className = "winner-cell";
 
+      const winnerIdentity = document.createElement("div");
+      winnerIdentity.className = "winner-identity";
+
       const winnerSpan = document.createElement("span");
       winnerSpan.className = "winner-text";
       winnerSpan.textContent = item.winner;
-      winnerCell.appendChild(winnerSpan);
+      winnerIdentity.appendChild(winnerSpan);
+
+      if (item.winnerNik) {
+        const nikSpan = document.createElement("span");
+        nikSpan.className = "winner-nik";
+        nikSpan.textContent = `NIK: ${item.winnerNik}`;
+        winnerIdentity.appendChild(nikSpan);
+      }
+
+      winnerCell.appendChild(winnerIdentity);
 
       if (
         phase !== "drawing" &&
@@ -762,6 +788,7 @@ function restoreSessionState() {
     prize: String((item && item.prize) || ""),
     prizeRow: Number.isInteger(item && item.prizeRow) ? item.prizeRow : null,
     winner: item && item.winner ? String(item.winner) : null,
+    winnerNik: item && item.winnerNik ? String(item.winnerNik) : null,
   }));
   drawMode = saved.drawMode === "vip" ? "vip" : "auto";
   sessionMode =
@@ -849,6 +876,10 @@ async function redrawRow(index) {
   if (isVipStageActive) {
     if (vipRedrawBtn) vipRedrawBtn.hidden = true;
     if (vipWinnerLockBadgeEl) vipWinnerLockBadgeEl.hidden = true;
+    if (vipWinnerNikEl) {
+      vipWinnerNikEl.hidden = true;
+      vipWinnerNikEl.textContent = "";
+    }
     if (vipWinnerBoxEl) {
       vipWinnerBoxEl.classList.remove("is-revealed");
       vipWinnerBoxEl.classList.add("is-spinning");
@@ -880,6 +911,7 @@ async function redrawRow(index) {
     if (winnerTd) winnerTd.classList.remove("spinning");
 
     session[index].winner = data.winner;
+    session[index].winnerNik = data.winnerNik || "";
     latestWinnerIndex = index;
     saveSessionState();
 
@@ -1018,6 +1050,10 @@ function startVipSpin() {
   }
   if (vipWinnerLockBadgeEl) vipWinnerLockBadgeEl.hidden = true;
   if (vipRedrawBtn) vipRedrawBtn.hidden = true;
+  if (vipWinnerNikEl) {
+    vipWinnerNikEl.hidden = true;
+    vipWinnerNikEl.textContent = "";
+  }
   if (vipWinnerTextEl) {
     vipWinnerTextEl.classList.remove("is-pending");
     vipWinnerTextEl.classList.add("spinning");
@@ -1072,6 +1108,7 @@ async function stopVipSpin() {
     await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner);
 
     session[idx].winner = drawData.winner;
+    session[idx].winnerNik = drawData.winnerNik || "";
     latestWinnerIndex = idx;
 
     const hasMore = getNextUndrawnIndex() !== -1;
@@ -1166,6 +1203,7 @@ async function loadPrizeList() {
       prize: item.name,
       prizeRow: item.row ?? null,
       winner: null,
+      winnerNik: null,
     }));
     sessionMode = data.mode === "vip" ? "vip" : drawMode;
     latestWinnerIndex = -1;
@@ -1331,6 +1369,7 @@ async function runDraws() {
       await animateReveal(winnerTd, drawData.decoys, drawData.winner);
 
       session[i].winner = drawData.winner;
+      session[i].winnerNik = drawData.winnerNik || "";
       latestWinnerIndex = i;
       saveSessionState();
       renderRows(i + 1);
@@ -1620,7 +1659,7 @@ function submitVipCustomPrize() {
     saveSessionState();
   } else {
     sessionMode = "vip";
-    session.push({ prize: name, prizeRow: null, winner: null });
+    session.push({ prize: name, prizeRow: null, winner: null, winnerNik: null });
     prepareVipReadyState();
     saveSessionState();
   }

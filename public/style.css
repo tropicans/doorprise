@@ -312,6 +312,16 @@ button:disabled,
   color: var(--accent-primary-hover);
 }
 
+.vip-winner-nik {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1rem, 1.8vw, 1.6rem);
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
 .vip-redraw-btn {
   position: absolute;
   top: 14px;
@@ -925,13 +935,33 @@ button:disabled,
   min-width: 0;
 }
 
-.winner-text {
+.winner-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.winner-text {
+  width: 100%;
   min-width: 0;
   text-align: right;
   white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
+}
+
+.winner-nik {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.72rem, 0.85cqw, 0.88rem);
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-align: right;
 }
 
 .redraw-btn {

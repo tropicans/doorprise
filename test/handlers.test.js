@@ -314,4 +314,22 @@ describe("lib/handlers.js", () => {
       assert.deepEqual(okRes.body, { ok: true, pinRequired: true });
     });
   });
+
+  describe("Input bounds & generic 500 errors", () => {
+    it("rejects doorprize longer than 200 chars with 400", async () => {
+      const res = createMockRes();
+      await handlers.draw({ method: "POST", body: { doorprize: "A".repeat(201) } }, res);
+      assert.equal(res.statusCode, 400);
+    });
+
+    it("returns generic 500 message without leaking internal error details", async () => {
+      mockSheets.getDataParticipants = async () => {
+        throw new Error("SECRET_INTERNAL_STACK_DETAIL");
+      };
+      const res = createMockRes();
+      await handlers.participantsCount({ method: "GET" }, res);
+      assert.equal(res.statusCode, 500);
+      assert.equal(res.body.error.includes("SECRET_INTERNAL_STACK_DETAIL"), false);
+    });
+  });
 });

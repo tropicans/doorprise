@@ -96,6 +96,21 @@
         </div>
       </div>
     </div>
+
+    <div id="pin-modal" class="confirm-modal pin-modal" role="dialog" aria-modal="true" aria-labelledby="pin-title" aria-describedby="pin-desc" hidden>
+      <form id="pin-form" class="confirm-dialog">
+        <h2 id="pin-title" class="confirm-title">Akses Operator Terkunci</h2>
+        <p id="pin-desc" class="confirm-message">Masukkan PIN operator untuk membuka dan mengoperasikan mesin undian.</p>
+        <div class="pin-field">
+          <label for="pin-input" class="pin-label">PIN Operator</label>
+          <input id="pin-input" type="password" class="pin-input" inputmode="numeric" autocomplete="off" placeholder="Masukkan PIN..." required />
+          <p id="pin-error" class="pin-error" role="alert" hidden></p>
+        </div>
+        <div class="confirm-actions">
+          <button id="pin-submit-btn" type="submit" class="btn btn-primary">Buka Aplikasi</button>
+        </div>
+      </form>
+    </div>
   </main>
 
   <script src="app.js"></script>

@@ -22,6 +22,11 @@ const confirmTitleEl = document.getElementById("confirm-title");
 const confirmMessageEl = document.getElementById("confirm-message");
 const confirmCancelBtn = document.getElementById("confirm-cancel-btn");
 const confirmOkBtn = document.getElementById("confirm-ok-btn");
+const pinModalEl = document.getElementById("pin-modal");
+const pinFormEl = document.getElementById("pin-form");
+const pinInputEl = document.getElementById("pin-input");
+const pinErrorEl = document.getElementById("pin-error");
+const pinSubmitBtn = document.getElementById("pin-submit-btn");
 
 // State
 const PAUSE_BETWEEN_DRAWS_MS = 300;
@@ -31,6 +36,7 @@ const RATIO_STORAGE_KEY = "doorprize_ratio";
 const SOUND_ENABLED_STORAGE_KEY = "doorprize_sound_enabled";
 const SOUND_VOLUME_STORAGE_KEY = "doorprize_sound_volume";
 const STAGE_MODE_STORAGE_KEY = "doorprize_stage_mode";
+const ADMIN_PIN_STORAGE_KEY = "doorprize_admin_pin";
 const SESSION_STORAGE_KEY = "doorprize_session_state";
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
@@ -39,6 +45,8 @@ let soundEnabled = true;
 let soundVolume = 1.0;
 let stageMode = false;
 let latestWinnerIndex = -1;
+let adminPin = "";
+let pinRequired = false;
 let currentRatioMode = "auto";
 let remainingParticipants = null;
 let drawMode = "auto"; // "auto" | "vip"
@@ -435,11 +443,92 @@ function updateParticipantCount(count) {
 
 async function fetchParticipantCount() {
   try {
-    const res = await fetch("/api/participants/count");
+    const res = await apiFetch("/api/participants/count");
     if (!res.ok) return;
     const data = await res.json();
     updateParticipantCount(data.count);
   } catch (_) {}
+}
+
+function showPinModal(errorMsg = "") {
+  if (!pinModalEl) return;
+  pinModalEl.hidden = false;
+  if (pinErrorEl) {
+    pinErrorEl.textContent = errorMsg;
+    pinErrorEl.hidden = !errorMsg;
+  }
+  if (pinInputEl) {
+    pinInputEl.value = "";
+    pinInputEl.focus();
+  }
+}
+
+function hidePinModal() {
+  if (!pinModalEl) return;
+  pinModalEl.hidden = true;
+  if (pinErrorEl) {
+    pinErrorEl.textContent = "";
+    pinErrorEl.hidden = true;
+  }
+}
+
+async function apiFetch(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (adminPin) {
+    headers.set("x-admin-pin", adminPin);
+  }
+  const res = await fetch(url, { ...options, headers });
+  if (res.status === 401) {
+    adminPin = "";
+    try {
+      sessionStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+    } catch (_) {}
+    showPinModal("PIN diperlukan atau sesi PIN berakhir. Silakan masukkan PIN.");
+  }
+  return res;
+}
+
+async function verifyPinAndUnlock(pinCandidate) {
+  const res = await fetch("/api/auth/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pin: pinCandidate }),
+  });
+  if (!res.ok) return false;
+  adminPin = pinCandidate;
+  try {
+    sessionStorage.setItem(ADMIN_PIN_STORAGE_KEY, adminPin);
+  } catch (_) {}
+  hidePinModal();
+  return true;
+}
+
+async function checkAuthStatus() {
+  try {
+    const res = await fetch("/api/auth/status");
+    if (!res.ok) {
+      fetchParticipantCount();
+      return;
+    }
+    const data = await res.json();
+    pinRequired = Boolean(data.pinRequired);
+    if (!pinRequired) {
+      hidePinModal();
+      fetchParticipantCount();
+      return;
+    }
+    let savedPin = "";
+    try {
+      savedPin = sessionStorage.getItem(ADMIN_PIN_STORAGE_KEY) || "";
+    } catch (_) {}
+    if (savedPin && (await verifyPinAndUnlock(savedPin))) {
+      fetchParticipantCount();
+      return;
+    }
+    showPinModal();
+  } catch (_) {
+    fetchParticipantCount();
+  }
 }
 
 function sleep(ms) {
@@ -642,7 +731,7 @@ async function redrawRow(index) {
   setStatus(`Mengundi ulang: ${item.prize} ...`);
 
   try {
-    const res = await fetch("/api/redraw", {
+    const res = await apiFetch("/api/redraw", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -810,7 +899,7 @@ async function stopVipSpin() {
   const winnerTd = row ? row.querySelector(".winner-name") : null;
 
   try {
-    const drawRes = await fetch("/api/draw", {
+    const drawRes = await apiFetch("/api/draw", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -887,7 +976,7 @@ async function loadPrizeList() {
   setStatus("Mengambil daftar doorprize dari sheet PUTAR...", "loading");
 
   try {
-    const res = await fetch("/api/session/start");
+    const res = await apiFetch("/api/session/start");
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Gagal memulai sesi");
 
@@ -989,7 +1078,7 @@ async function runDraws() {
 
       let drawData;
       try {
-        const drawRes = await fetch("/api/draw", {
+        const drawRes = await apiFetch("/api/draw", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1269,6 +1358,7 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (pinModalEl && !pinModalEl.hidden) return;
   if (confirmModalEl && !confirmModalEl.hidden) return;
   if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
 
@@ -1319,9 +1409,39 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+if (pinFormEl) {
+  pinFormEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const candidate = pinInputEl ? pinInputEl.value.trim() : "";
+    if (!candidate) {
+      showPinModal("PIN tidak boleh kosong.");
+      return;
+    }
+    if (pinSubmitBtn) {
+      pinSubmitBtn.disabled = true;
+      pinSubmitBtn.textContent = "Memeriksa...";
+    }
+    try {
+      const ok = await verifyPinAndUnlock(candidate);
+      if (ok) {
+        fetchParticipantCount();
+      } else {
+        showPinModal("PIN salah. Silakan coba lagi.");
+      }
+    } catch (_) {
+      showPinModal("Gagal memverifikasi PIN. Periksa koneksi server.");
+    } finally {
+      if (pinSubmitBtn) {
+        pinSubmitBtn.disabled = false;
+        pinSubmitBtn.textContent = "Buka Aplikasi";
+      }
+    }
+  });
+}
+
 // Initial Placeholder Render & Startup Sync
 applyRatioMode(getInitialRatioMode());
 restoreAudioPreferences();
 restoreStageMode();
-fetchParticipantCount();
 restoreSessionState();
+checkAuthStatus();

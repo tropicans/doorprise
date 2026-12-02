@@ -1873,8 +1873,17 @@ function submitVipCustomPrize() {
   ) {
     return;
   }
-  const name = vipCustomInputEl.value.trim().slice(0, 200);
-  if (!name) return;
+  const MAX_INPUT_LENGTH = 200;
+  const names = vipCustomInputEl.value
+    .split(/\s*[;\r\n]+\s*/)
+    .map((item) => item.trim().slice(0, MAX_INPUT_LENGTH))
+    .filter(Boolean);
+  if (names.length === 0) return;
+
+  sessionMode = "vip";
+  for (const name of names) {
+    session.push({ prize: name, prizeRow: null, winner: null, winnerNik: null });
+  }
 
   if (
     vipState === "ready" &&
@@ -1882,8 +1891,6 @@ function submitVipCustomPrize() {
     vipActiveIndex < session.length &&
     !session[vipActiveIndex].winner
   ) {
-    session[vipActiveIndex].prize = name;
-    session[vipActiveIndex].prizeRow = null;
     renderRows(vipActiveIndex);
     setStatus(
       "Siap undi (" +
@@ -1891,14 +1898,22 @@ function submitVipCustomPrize() {
         "/" +
         session.length +
         "): " +
-        name +
-        ". Tekan Mulai Putar atau Spasi.",
+        session[vipActiveIndex].prize +
+        '. Tekan "Mulai Putar".',
       "ready"
     );
+    updateModeButtonUI();
+    updateResetButtonUI();
+    saveSessionState();
+  } else if (
+    vipState === "revealed" &&
+    vipActiveIndex >= 0 &&
+    vipActiveIndex < session.length
+  ) {
+    renderRows(vipActiveIndex);
+    updateResetButtonUI();
     saveSessionState();
   } else {
-    sessionMode = "vip";
-    session.push({ prize: name, prizeRow: null, winner: null, winnerNik: null });
     prepareVipReadyState();
     saveSessionState();
   }

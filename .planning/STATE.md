@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-12-02 - Completed quick task 261202-gd0: Display winner NIK from DATA sheet
+Last activity: 2026-12-02 - Completed quick task 261202-ggm: Synced dual-screen operator control and public stage display
 
 ## Performance Metrics
 
@@ -73,6 +73,7 @@ None yet.
 | 261202-dea | Read VIP prizes from separate VIP sheet | 2026-12-02 | 83f3b4f | [261202-dea-read-vip-prizes-from-separate-vip-sheet](./quick/261202-dea-read-vip-prizes-from-separate-vip-sheet/) |
 | 261202-din | Operator on-the-spot VIP prize input | 2026-12-02 | 7211c53 | [261202-din-operator-on-the-spot-vip-prize-input](./quick/261202-din-operator-on-the-spot-vip-prize-input/) |
 | 261202-gd0 | Display winner NIK from DATA sheet | 2026-12-02 | e93cf31 | [261202-gd0-display-winner-nik-from-data-sheet](./quick/261202-gd0-display-winner-nik-from-data-sheet/) |
+| 261202-ggm | Synced dual-screen operator control and public stage display | 2026-12-02 | 8a60333 | [261202-ggm-synced-dual-screen-operator-control-and-](./quick/261202-ggm-synced-dual-screen-operator-control-and-/) |
 
 ## Session Continuity
 

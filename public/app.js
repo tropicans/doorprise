@@ -842,6 +842,7 @@ async function redrawRow(index) {
         doorprize: item.prize,
         previousWinner: item.winner,
         prizeRow: item.prizeRow,
+        isVip: sessionMode === "vip" || drawMode === "vip",
       }),
     });
     const data = await res.json();
@@ -1029,6 +1030,7 @@ async function stopVipSpin() {
       body: JSON.stringify({
         doorprize: session[idx].prize,
         prizeRow: session[idx].prizeRow,
+        isVip: true,
       }),
     });
     const drawData = await drawRes.json();
@@ -1123,7 +1125,7 @@ async function loadPrizeList() {
   startBtn.disabled = true;
   setStatus(
     drawMode === "vip"
-      ? "Mengambil daftar hadiah VIP dari sheet PUTAR..."
+      ? "Mengambil daftar hadiah VIP dari sheet VIP..."
       : "Mengambil daftar doorprize dari sheet PUTAR...",
     "loading"
   );
@@ -1147,16 +1149,28 @@ async function loadPrizeList() {
     fetchParticipantCount();
 
     if (session.length === 0) {
+      const isVip = drawMode === "vip";
       const emptyTitleEl = document.getElementById("empty-title");
       const emptyDescEl = document.getElementById("empty-desc");
-      if (emptyTitleEl) emptyTitleEl.textContent = "Belum ada doorprize tersedia";
-      if (emptyDescEl) emptyDescEl.textContent = "Periksa sheet PUTAR lalu tekan Muat Ulang untuk memuat daftar hadiah.";
+      if (emptyTitleEl) {
+        emptyTitleEl.textContent = isVip
+          ? "Belum ada hadiah VIP tersedia"
+          : "Belum ada doorprize tersedia";
+      }
+      if (emptyDescEl) {
+        emptyDescEl.textContent = isVip
+          ? "Periksa sheet VIP lalu tekan Muat Ulang untuk memuat daftar hadiah."
+          : "Periksa sheet PUTAR lalu tekan Muat Ulang untuk memuat daftar hadiah.";
+      }
       vipActiveIndex = -1;
       renderRows(-1);
       phase = "idle";
       vipState = "idle";
       setStartButton("Muat Ulang", "btn-primary");
-      setStatus("Belum ada doorprize di sheet PUTAR.", "idle");
+      setStatus(
+        isVip ? "Belum ada hadiah VIP di sheet VIP." : "Belum ada doorprize di sheet PUTAR.",
+        "idle"
+      );
       updateModeButtonUI();
       updateResetButtonUI();
       return;

@@ -744,9 +744,17 @@ function hidePinModal() {
 }
 
 async function apiFetch(url, options = {}) {
-  const headers = new Headers(options.headers || {});
-  if (adminToken) {
-    headers.set("x-admin-token", adminToken);
+  let headers;
+  if (typeof Headers !== "undefined") {
+    headers = new Headers(options.headers || {});
+    if (adminToken) {
+      headers.set("x-admin-token", adminToken);
+    }
+  } else {
+    headers = { ...(options.headers || {}) };
+    if (adminToken) {
+      headers["x-admin-token"] = adminToken;
+    }
   }
   const res = await fetch(url, { ...options, headers });
   if (res.status === 401) {
@@ -1684,24 +1692,33 @@ if (modeBtn) {
     if (pauseBtn) pauseBtn.hidden = true;
     updateModeButtonUI();
 
-    if (sessionMode !== drawMode && (drawMode === "vip" || session.length > 0 || phase !== "idle")) {
+    if (sessionMode !== drawMode) {
+      if (drawMode === "auto") {
+        vipState = "idle";
+        vipActiveIndex = -1;
+      }
       await loadPrizeList();
       return;
     }
 
-    if (phase === "ready") {
-      if (drawMode === "vip") {
-        prepareVipReadyState();
-      } else {
-        vipState = "idle";
-        vipActiveIndex = -1;
-        renderRows(-1);
+    if (drawMode === "auto") {
+      vipState = "idle";
+      vipActiveIndex = -1;
+      renderRows(-1);
+      if (phase === "ready") {
         setStartButton("Mulai Undian", "btn-primary");
         setStatus(
           `${getRemainingPrizeCount()} doorprize siap diundi. Klik "Mulai Undian" atau tekan Spasi untuk mulai.`,
           "ready"
         );
+      } else if (phase === "idle") {
+        setStartButton("Muat Ulang", "btn-primary");
+        setStatus("Belum ada doorprize di sheet PUTAR.", "idle");
+      } else {
+        syncDisplayState({ immediate: true });
       }
+    } else if (phase === "ready") {
+      prepareVipReadyState();
     }
 
     updateModeButtonUI();

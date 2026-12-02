@@ -73,9 +73,9 @@ async function ensureMenangSheetExists() {
   await withRetry(() =>
     sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${MENANG_SHEET_NAME}!A1:D1`,
+      range: `${MENANG_SHEET_NAME}!A1:E1`,
       valueInputOption: "RAW",
-      requestBody: { values: [["Doorprize", "Nama Pemenang", "Waktu", "Status"]] },
+      requestBody: { values: [["Doorprize", "Nama Pemenang", "NIK", "Waktu", "Status"]] },
     })
   );
 }
@@ -201,17 +201,17 @@ async function deleteDataRow(rowNumber) {
 // Try the append directly first (the common case, once MENANG already
 // exists, is just this one call). Only pay for the sheetId lookup +
 // sheet-creation round trip on the very first winner of the whole event.
-async function appendWinner(doorprizeName, winnerName) {
+async function appendWinner(doorprizeName, winnerName, winnerNik = "") {
   const timestamp = new Date().toLocaleString("id-ID", {
     timeZone: process.env.TZ || "Asia/Jakarta",
   });
   const doAppend = () =>
     sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${MENANG_SHEET_NAME}!A:C`,
+      range: `${MENANG_SHEET_NAME}!A:D`,
       valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",
-      requestBody: { values: [[doorprizeName, winnerName, timestamp]] },
+      requestBody: { values: [[doorprizeName, winnerName, winnerNik || "", timestamp]] },
     });
 
   try {
@@ -235,7 +235,7 @@ async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
   const res = await withRetry(() =>
     sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${MENANG_SHEET_NAME}!A2:D100000`,
+      range: `${MENANG_SHEET_NAME}!A2:E100000`,
     })
   );
   const rows = res.data.values || [];
@@ -244,13 +244,13 @@ async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
     const r = rows[i] || [];
     const prize = (r[0] || "").trim();
     const winner = (r[1] || "").trim();
-    const status = (r[3] || "").trim().toUpperCase();
+    const status = (r[4] || "").trim().toUpperCase();
     if (prize === targetPrize && winner === targetWinner && status !== "DISKUALIFIKASI") {
       const rowNumber = i + 2;
       const headerRes = await withRetry(() =>
         sheets.spreadsheets.values.get({
           spreadsheetId: SPREADSHEET_ID,
-          range: `${MENANG_SHEET_NAME}!D1`,
+          range: `${MENANG_SHEET_NAME}!E1`,
         })
       );
       const headerVal = ((headerRes.data.values && headerRes.data.values[0] && headerRes.data.values[0][0]) || "").trim();
@@ -258,7 +258,7 @@ async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
         await withRetry(() =>
           sheets.spreadsheets.values.update({
             spreadsheetId: SPREADSHEET_ID,
-            range: `${MENANG_SHEET_NAME}!D1`,
+            range: `${MENANG_SHEET_NAME}!E1`,
             valueInputOption: "RAW",
             requestBody: { values: [["Status"]] },
           })
@@ -268,7 +268,7 @@ async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
       await withRetry(() =>
         sheets.spreadsheets.values.update({
           spreadsheetId: SPREADSHEET_ID,
-          range: `${MENANG_SHEET_NAME}!D${rowNumber}`,
+          range: `${MENANG_SHEET_NAME}!E${rowNumber}`,
           valueInputOption: "RAW",
           requestBody: { values: [["DISKUALIFIKASI"]] },
         })

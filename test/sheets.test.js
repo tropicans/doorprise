@@ -172,7 +172,7 @@ describe("sheets.js", () => {
     });
   });
 
-  it("appendWinner auto-creates MENANG with A1:D1 headers on 400 / not found", async () => {
+  it("appendWinner auto-creates MENANG with A1:E1 headers on 400 / not found", async () => {
     mockClient.spreadsheets.get = async () => ({
       data: {
         sheets: [
@@ -187,14 +187,14 @@ describe("sheets.js", () => {
       calls.push(["values.append", args]);
       appendAttempts += 1;
       if (appendAttempts === 1) {
-        const err = new Error("Unable to parse range: MENANG!A:C");
+        const err = new Error("Unable to parse range: MENANG!A:D");
         err.code = 400;
         throw err;
       }
       return { data: {} };
     };
 
-    await sheetsMod.appendWinner("Sepeda", "Andi");
+    await sheetsMod.appendWinner("Sepeda", "Andi", "3201010101010001");
 
     const addSheetCall = calls.find(
       (c) =>
@@ -204,18 +204,20 @@ describe("sheets.js", () => {
     assert.ok(addSheetCall);
 
     const headerUpdateCall = calls.find(
-      (c) => c[0] === "values.update" && c[1].range === "MENANG!A1:D1"
+      (c) => c[0] === "values.update" && c[1].range === "MENANG!A1:E1"
     );
     assert.ok(headerUpdateCall);
     assert.deepEqual(headerUpdateCall[1].requestBody.values, [
-      ["Doorprize", "Nama Pemenang", "Waktu", "Status"],
+      ["Doorprize", "Nama Pemenang", "NIK", "Waktu", "Status"],
     ]);
 
     const secondAppend = calls.filter((c) => c[0] === "values.append")[1];
     assert.ok(secondAppend);
+    assert.equal(secondAppend[1].range, "MENANG!A:D");
     assert.equal(secondAppend[1].requestBody.values[0][0], "Sepeda");
     assert.equal(secondAppend[1].requestBody.values[0][1], "Andi");
-    assert.equal(typeof secondAppend[1].requestBody.values[0][2], "string");
+    assert.equal(secondAppend[1].requestBody.values[0][2], "3201010101010001");
+    assert.equal(typeof secondAppend[1].requestBody.values[0][3], "string");
   });
 
   it("appendWinner rethrows non-400 errors (e.g. 500)", async () => {
@@ -260,21 +262,21 @@ describe("sheets.js", () => {
     assert.deepEqual(appendCall[1].requestBody.values, [["Voucher Belanja", "SUDAH"]]);
   });
 
-  it("disqualifyWinnerInMenang searches bottom-to-top, ensures D1 is Status, and writes DISKUALIFIKASI", async () => {
+  it("disqualifyWinnerInMenang searches bottom-to-top, ensures E1 is Status, and writes DISKUALIFIKASI", async () => {
     mockClient.spreadsheets.values.get = async (args) => {
       calls.push(["values.get", args]);
-      if (args.range === "MENANG!A2:D100000") {
+      if (args.range === "MENANG!A2:E100000") {
         return {
           data: {
             values: [
-              ["Sepeda", "Andi", "t1", ""],
-              ["Sepeda", "Andi", "t2", "DISKUALIFIKASI"],
-              ["Sepeda", "Andi", "t3", ""],
+              ["Sepeda", "Andi", "3201", "t1", ""],
+              ["Sepeda", "Andi", "3201", "t2", "DISKUALIFIKASI"],
+              ["Sepeda", "Andi", "3201", "t3", ""],
             ],
           },
         };
       }
-      if (args.range === "MENANG!D1") {
+      if (args.range === "MENANG!E1") {
         return { data: { values: [] } };
       }
       return { data: { values: [] } };
@@ -284,13 +286,13 @@ describe("sheets.js", () => {
     assert.deepEqual(res, { updated: true, row: 4 });
 
     const headerUpdate = calls.find(
-      (c) => c[0] === "values.update" && c[1].range === "MENANG!D1"
+      (c) => c[0] === "values.update" && c[1].range === "MENANG!E1"
     );
     assert.ok(headerUpdate);
     assert.deepEqual(headerUpdate[1].requestBody.values, [["Status"]]);
 
     const rowUpdate = calls.find(
-      (c) => c[0] === "values.update" && c[1].range === "MENANG!D4"
+      (c) => c[0] === "values.update" && c[1].range === "MENANG!E4"
     );
     assert.ok(rowUpdate);
     assert.deepEqual(rowUpdate[1].requestBody.values, [["DISKUALIFIKASI"]]);

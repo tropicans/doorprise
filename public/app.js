@@ -24,8 +24,8 @@ const confirmOkBtn = document.getElementById("confirm-ok-btn");
 
 // State
 const PAUSE_BETWEEN_DRAWS_MS = 300;
-const RATIO_MODES = ["auto", "3:1", "16:9", "3:4"];
-const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "3:4": "3:4" };
+const RATIO_MODES = ["auto", "3:1", "16:9", "4:3"];
+const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "4:3": "4:3" };
 const RATIO_STORAGE_KEY = "doorprize_ratio";
 const SOUND_ENABLED_STORAGE_KEY = "doorprize_sound_enabled";
 const SOUND_VOLUME_STORAGE_KEY = "doorprize_sound_volume";

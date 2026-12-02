@@ -534,7 +534,7 @@ button:disabled,
 }
 
 /* ---------------------------------------------------------------------------
- * Multi-Screen Adaptive Layouts (3:1, 16:9 / 4:3, 3:4 / Portrait / Tablet)
+ * Multi-Screen Adaptive Layouts (3:1, 16:9, 4:3, Portrait / Mobile)
  * --------------------------------------------------------------------------- */
 
 .stage[data-ratio="3:1"] {
@@ -580,55 +580,31 @@ button:disabled,
   }
 }
 
-/* Portrait 3:4 & Narrow Mobile Reflow */
-.stage[data-ratio="3:4"] {
-  width: min(100vw, calc(100vh * (3 / 4)));
-  height: 100vh;
+/* 4:3 Landscape Projector / Monitor Mode */
+.stage[data-ratio="4:3"] {
+  width: min(100vw, calc(100vh * (4 / 3)));
+  height: min(calc(100vw / (4 / 3)), 100vh);
   max-width: none;
   max-height: none;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 3;
 }
 
-.stage[data-ratio="3:4"] .columns-wrap {
-  grid-template-columns: 1fr;
-  gap: 0;
-  overflow-y: auto;
-}
-
-.stage[data-ratio="3:4"] .left-pane {
-  border-bottom: none;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  padding-bottom: 0;
-}
-
-.stage[data-ratio="3:4"] .right-pane {
-  border-top: none;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-  padding-top: 0;
-}
-
-.stage[data-ratio="3:4"] .right-pane .title-row {
-  display: none;
-}
-
-.stage[data-ratio="3:4"] .controls {
+.stage[data-ratio="4:3"] .controls {
   flex-wrap: wrap;
   gap: 10px;
 }
 
-.stage[data-ratio="3:4"] .status-wrap {
+.stage[data-ratio="4:3"] .status-wrap {
   flex: 1 1 100%;
 }
 
-.stage[data-ratio="3:4"] .buttons {
+.stage[data-ratio="4:3"] .buttons {
   width: 100%;
   flex-wrap: wrap;
   justify-content: space-between;
 }
 
-.stage[data-ratio="3:4"] .buttons-primary {
+.stage[data-ratio="4:3"] .buttons-primary {
   padding-left: 0;
   border-left: none;
   margin-left: auto;
@@ -642,7 +618,7 @@ button:disabled,
   }
 
   .stage[data-ratio="auto"],
-  .stage[data-ratio="3:4"] {
+  .stage[data-ratio="4:3"] {
     width: 100%;
     min-height: 100dvh;
     height: auto;
@@ -653,13 +629,13 @@ button:disabled,
   }
 
   .stage[data-ratio="auto"] .columns-wrap,
-  .stage[data-ratio="3:4"] .columns-wrap {
+  .stage[data-ratio="4:3"] .columns-wrap {
     grid-template-columns: 1fr;
     gap: 0;
   }
 
   .stage[data-ratio="auto"] .left-pane,
-  .stage[data-ratio="3:4"] .left-pane {
+  .stage[data-ratio="4:3"] .left-pane {
     border-bottom: none;
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
@@ -667,7 +643,7 @@ button:disabled,
   }
 
   .stage[data-ratio="auto"] .right-pane,
-  .stage[data-ratio="3:4"] .right-pane {
+  .stage[data-ratio="4:3"] .right-pane {
     border-top: none;
     border-top-left-radius: 0;
     border-top-right-radius: 0;
@@ -675,42 +651,42 @@ button:disabled,
   }
 
   .stage[data-ratio="auto"] .right-pane .title-row,
-  .stage[data-ratio="3:4"] .right-pane .title-row {
+  .stage[data-ratio="4:3"] .right-pane .title-row {
     display: none;
   }
 
   .stage[data-ratio="auto"] .controls,
-  .stage[data-ratio="3:4"] .controls {
+  .stage[data-ratio="4:3"] .controls {
     flex-wrap: wrap;
     gap: 10px;
   }
 
   .stage[data-ratio="auto"] .status-wrap,
-  .stage[data-ratio="3:4"] .status-wrap {
+  .stage[data-ratio="4:3"] .status-wrap {
     flex: 1 1 100%;
   }
 
   .stage[data-ratio="auto"] .status,
-  .stage[data-ratio="3:4"] .status {
+  .stage[data-ratio="4:3"] .status {
     white-space: normal;
   }
 
   .stage[data-ratio="auto"] .buttons,
-  .stage[data-ratio="3:4"] .buttons {
+  .stage[data-ratio="4:3"] .buttons {
     width: 100%;
     flex-wrap: wrap;
     justify-content: space-between;
   }
 
   .stage[data-ratio="auto"] .buttons-primary,
-  .stage[data-ratio="3:4"] .buttons-primary {
+  .stage[data-ratio="4:3"] .buttons-primary {
     padding-left: 0;
     border-left: none;
     width: 100%;
   }
 
   .stage[data-ratio="auto"] .buttons-primary .btn,
-  .stage[data-ratio="3:4"] .buttons-primary .btn {
+  .stage[data-ratio="4:3"] .buttons-primary .btn {
     width: 100%;
   }
 }

@@ -67,7 +67,7 @@ let vipState = "idle"; // "idle" | "ready" | "spinning" | "stopping" | "revealed
 let vipActiveIndex = -1;
 const isDisplayMode = new URLSearchParams(window.location.search).get("display") === "1";
 let vipSpinTimer = null;
-let decoyPoolCache = ["Peserta Undian", "Kandidat", "Pemenang", "Doorprize"];
+let decoyPoolCache = [];
 let celebrateCounter = 0;
 let activeSpinIndex = -1;
 let activeSpinName = "";
@@ -717,6 +717,7 @@ async function fetchParticipantCount() {
     if (!res.ok) return;
     const data = await res.json();
     updateParticipantCount(data.count);
+    mergeDecoysIntoCache(data.decoys);
   } catch (_) {}
 }
 
@@ -1239,7 +1240,10 @@ function startVipSpin() {
   let tickIndex = 0;
   function spinTick() {
     if (vipState !== "spinning" && vipState !== "stopping") return;
-    const candidateName = decoyPoolCache[tickIndex % decoyPoolCache.length];
+    const candidateName =
+      decoyPoolCache.length > 0
+        ? decoyPoolCache[tickIndex % decoyPoolCache.length]
+        : "...";
     activeSpinName = candidateName;
     if (vipWinnerTextEl) {
       vipWinnerTextEl.textContent = candidateName;

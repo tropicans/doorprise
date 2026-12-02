@@ -414,7 +414,9 @@ describe("lib/handlers.js", () => {
       const res = createMockRes();
       await handlers.participantsCount({ method: "GET" }, res);
       assert.equal(res.statusCode, 200);
-      assert.deepEqual(res.body, { count: 2 });
+      assert.equal(res.body.count, 2);
+      assert.ok(Array.isArray(res.body.decoys));
+      assert.equal(res.body.decoys.length, 2);
     });
   });
 
@@ -449,7 +451,9 @@ describe("lib/handlers.js", () => {
       const res = createMockRes();
       await handlers.participantsCount({ method: "GET", headers: { "x-admin-pin": "2026" } }, res);
       assert.equal(res.statusCode, 200);
-      assert.deepEqual(res.body, { count: 2 });
+      assert.equal(res.body.count, 2);
+      assert.ok(Array.isArray(res.body.decoys));
+      assert.equal(res.body.decoys.length, 2);
 
       const okRes = createMockRes();
       auth.authVerify({ method: "POST", headers: {}, body: { pin: "2026" } }, okRes);

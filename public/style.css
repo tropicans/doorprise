@@ -113,6 +113,21 @@ button:disabled,
   flex-shrink: 0;
 }
 
+.stage-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-logo {
+  width: clamp(28px, 2.4cqw, 40px);
+  height: clamp(28px, 2.4cqw, 40px);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-structural);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
 .stage-title {
   margin: 0;
   font-size: clamp(1.125rem, 1.8cqw, 1.85rem);

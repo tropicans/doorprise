@@ -2,6 +2,7 @@ const { google } = require("googleapis");
 
 const SPREADSHEET_ID = process.env.SPREADSHEET_ID;
 const PUTAR_SHEET_NAME = process.env.PUTAR_SHEET_NAME || "PUTAR";
+const VIP_SHEET_NAME = process.env.VIP_SHEET_NAME || "VIP";
 const DATA_SHEET_NAME = process.env.DATA_SHEET_NAME || "DATA";
 const MENANG_SHEET_NAME = process.env.MENANG_SHEET_NAME || "MENANG";
 
@@ -96,11 +97,11 @@ async function readNameColumn(sheetName) {
   return items;
 }
 
-async function getPutarPrizes() {
+async function readPrizeColumn(sheetName, isVip) {
   const res = await withRetry(() =>
     sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${PUTAR_SHEET_NAME}!A2:C100000`,
+      range: `${sheetName}!A2:B100000`,
     })
   );
   const rows = res.data.values || [];
@@ -108,23 +109,34 @@ async function getPutarPrizes() {
   rows.forEach((r, i) => {
     const name = (r[0] || "").trim();
     const status = (r[1] || "").trim();
-    const vipMarker = (r[2] || "").trim().toUpperCase();
     if (name && !status) {
-      items.push({ row: i + 2, name, isVip: vipMarker === "VIP" });
+      items.push({ row: i + 2, name, isVip });
     }
   });
   return items;
 }
 
-async function markPutarPrizeDone(rowNumber) {
+async function getPutarPrizes() {
+  return readPrizeColumn(PUTAR_SHEET_NAME, false);
+}
+
+async function getVipPrizes() {
+  return readPrizeColumn(VIP_SHEET_NAME, true);
+}
+
+async function markPutarPrizeDone(rowNumber, sheetName = PUTAR_SHEET_NAME) {
   await withRetry(() =>
     sheets.spreadsheets.values.update({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${PUTAR_SHEET_NAME}!B${rowNumber}`,
+      range: `${sheetName}!B${rowNumber}`,
       valueInputOption: "RAW",
       requestBody: { values: [["SUDAH"]] },
     })
   );
+}
+
+async function markVipPrizeDone(rowNumber) {
+  return markPutarPrizeDone(rowNumber, VIP_SHEET_NAME);
 }
 
 async function getDataParticipants() {
@@ -244,9 +256,11 @@ async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
 
 module.exports = {
   getPutarPrizes,
+  getVipPrizes,
   getDataParticipants,
   deleteDataRow,
   appendWinner,
   markPutarPrizeDone,
+  markVipPrizeDone,
   disqualifyWinnerInMenang,
 };

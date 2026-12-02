@@ -73,18 +73,17 @@ describe("sheets.js", () => {
     sheetsMod = require("../sheets");
   });
 
-  it("getPutarPrizes requests A2:C100000, skips SUDAH and HOLD rows, and marks VIP rows from Column C", async () => {
+  it("getPutarPrizes requests A2:B100000, skips SUDAH and HOLD rows, and returns isVip: false", async () => {
     mockClient.spreadsheets.values.get = async (args) => {
       calls.push(["values.get", args]);
       return {
         data: {
           values: [
-            ["Kulkas", "SUDAH", ""],
-            ["Sepeda", "", ""],
-            ["TV", "HOLD", "VIP"],
-            ["", "", ""],
-            ["Laptop", "", "vip"],
-            ["Motor", "", "  VIP  "],
+            ["Kulkas", "SUDAH"],
+            ["Sepeda", ""],
+            ["TV", "HOLD"],
+            ["", ""],
+            ["Laptop", ""],
           ],
         },
       };
@@ -93,12 +92,38 @@ describe("sheets.js", () => {
     const prizes = await sheetsMod.getPutarPrizes();
     const getCall = calls.find((c) => c[0] === "values.get");
     assert.ok(getCall);
-    assert.equal(getCall[1].range, "PUTAR!A2:C100000");
+    assert.equal(getCall[1].range, "PUTAR!A2:B100000");
 
     assert.deepEqual(prizes, [
       { row: 3, name: "Sepeda", isVip: false },
-      { row: 6, name: "Laptop", isVip: true },
-      { row: 7, name: "Motor", isVip: true },
+      { row: 6, name: "Laptop", isVip: false },
+    ]);
+  });
+
+  it("getVipPrizes requests VIP!A2:B100000, skips SUDAH and HOLD rows, and returns isVip: true", async () => {
+    mockClient.spreadsheets.values.get = async (args) => {
+      calls.push(["values.get", args]);
+      return {
+        data: {
+          values: [
+            ["Umroh", "SUDAH"],
+            ["Motor", ""],
+            ["Mobil", "HOLD"],
+            ["", ""],
+            ["Emas 10gr", ""],
+          ],
+        },
+      };
+    };
+
+    const prizes = await sheetsMod.getVipPrizes();
+    const getCall = calls.find((c) => c[0] === "values.get");
+    assert.ok(getCall);
+    assert.equal(getCall[1].range, "VIP!A2:B100000");
+
+    assert.deepEqual(prizes, [
+      { row: 3, name: "Motor", isVip: true },
+      { row: 6, name: "Emas 10gr", isVip: true },
     ]);
   });
 
@@ -198,6 +223,15 @@ describe("sheets.js", () => {
     const updateCall = calls.find((c) => c[0] === "values.update");
     assert.ok(updateCall);
     assert.equal(updateCall[1].range, "PUTAR!B4");
+    assert.deepEqual(updateCall[1].requestBody.values, [["SUDAH"]]);
+  });
+
+  it("markVipPrizeDone writes SUDAH to VIP!B{row}", async () => {
+    await sheetsMod.markVipPrizeDone(3);
+
+    const updateCall = calls.find((c) => c[0] === "values.update");
+    assert.ok(updateCall);
+    assert.equal(updateCall[1].range, "VIP!B3");
     assert.deepEqual(updateCall[1].requestBody.values, [["SUDAH"]]);
   });
 

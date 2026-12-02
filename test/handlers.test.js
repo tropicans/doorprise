@@ -35,6 +35,7 @@ describe("lib/handlers.js", () => {
       deleteDataRow: async () => {},
       markPutarPrizeDone: async () => {},
       markVipPrizeDone: async () => {},
+      appendVipPrizeDone: async () => {},
       disqualifyWinnerInMenang: async () => ({ updated: true, row: 2 }),
     };
 
@@ -70,6 +71,10 @@ describe("lib/handlers.js", () => {
       markVipPrizeDone: (...args) => {
         callLog.push(["markVipPrizeDone", ...args]);
         return mockSheets.markVipPrizeDone(...args);
+      },
+      appendVipPrizeDone: (...args) => {
+        callLog.push(["appendVipPrizeDone", ...args]);
+        return mockSheets.appendVipPrizeDone(...args);
       },
       disqualifyWinnerInMenang: (...args) => {
         callLog.push(["disqualifyWinnerInMenang", ...args]);
@@ -149,12 +154,12 @@ describe("lib/handlers.js", () => {
       assert.equal(callLog.some((c) => c[0] === "getPutarPrizes"), false);
     });
 
-    it("returns 400 when VIP sheet is empty on mode=vip", async () => {
+    it("returns 200 with empty lists when VIP sheet is empty on mode=vip", async () => {
       mockSheets.getVipPrizes = async () => [];
       const resVip = createMockRes();
       await handlers.sessionStart({ method: "GET", url: "/api/session/start?mode=vip" }, resVip);
-      assert.equal(resVip.statusCode, 400);
-      assert.equal(resVip.body.error, "Sheet VIP kosong atau semua hadiah sudah diundi");
+      assert.equal(resVip.statusCode, 200);
+      assert.deepEqual(resVip.body, { prizes: [], prizeItems: [], mode: "vip" });
     });
   });
 
@@ -251,6 +256,26 @@ describe("lib/handlers.js", () => {
         "markVipPrizeDone",
       ]);
       assert.equal(callLog[4][1], 2);
+    });
+
+    it("appends on-the-spot VIP prize via appendVipPrizeDone when isVip is true and no matching VIP row exists", async () => {
+      mockSheets.getVipPrizes = async () => [];
+      const res = createMockRes();
+      await handlers.draw(
+        { method: "POST", body: { doorprize: "Hadiah Dadakan", isVip: true } },
+        res
+      );
+
+      assert.equal(res.statusCode, 200);
+      const ops = callLog.map((c) => c[0]);
+      assert.deepEqual(ops, [
+        "getDataParticipants",
+        "appendWinner",
+        "deleteDataRow",
+        "getVipPrizes",
+        "appendVipPrizeDone",
+      ]);
+      assert.equal(callLog[4][1], "Hadiah Dadakan");
     });
 
     it("returns 1-participant decoy fallback when only 1 participant remains", async () => {

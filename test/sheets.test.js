@@ -235,6 +235,17 @@ describe("sheets.js", () => {
     assert.deepEqual(updateCall[1].requestBody.values, [["SUDAH"]]);
   });
 
+  it("appendVipPrizeDone appends [prizeName, SUDAH] to VIP!A:B", async () => {
+    await sheetsMod.appendVipPrizeDone("Voucher Belanja");
+
+    const appendCall = calls.find((c) => c[0] === "values.append");
+    assert.ok(appendCall);
+    assert.equal(appendCall[1].range, "VIP!A:B");
+    assert.equal(appendCall[1].valueInputOption, "RAW");
+    assert.equal(appendCall[1].insertDataOption, "INSERT_ROWS");
+    assert.deepEqual(appendCall[1].requestBody.values, [["Voucher Belanja", "SUDAH"]]);
+  });
+
   it("disqualifyWinnerInMenang searches bottom-to-top, ensures D1 is Status, and writes DISKUALIFIKASI", async () => {
     mockClient.spreadsheets.values.get = async (args) => {
       calls.push(["values.get", args]);

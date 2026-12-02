@@ -139,6 +139,18 @@ async function markVipPrizeDone(rowNumber) {
   return markPutarPrizeDone(rowNumber, VIP_SHEET_NAME);
 }
 
+async function appendVipPrizeDone(prizeName) {
+  await withRetry(() =>
+    sheets.spreadsheets.values.append({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${VIP_SHEET_NAME}!A:B`,
+      valueInputOption: "RAW",
+      insertDataOption: "INSERT_ROWS",
+      requestBody: { values: [[prizeName, "SUDAH"]] },
+    })
+  );
+}
+
 async function getDataParticipants() {
   return readNameColumn(DATA_SHEET_NAME);
 }
@@ -262,5 +274,6 @@ module.exports = {
   appendWinner,
   markPutarPrizeDone,
   markVipPrizeDone,
+  appendVipPrizeDone,
   disqualifyWinnerInMenang,
 };

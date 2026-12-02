@@ -4,6 +4,7 @@
 
 - ✅ **v1.1 Live Event & Multi-Screen Enhancements** - Phases 1-4 (shipped 2026-12-01)
 - ✅ **v1.2 UI, Audio & Live UX Polish** - Phases 5-7 (shipped 2026-12-01)
+- 🚧 **v1.3 Live Event Usability & Stage Clarity** - Phases 8-9 (in progress)
 
 ## Phases
 
@@ -24,6 +25,13 @@
 - [x] **Phase 5: UI, Layout & Visual Hygiene** - Accessible 44px `Undi Ulang` touch targets, full-legibility long winner names, seamless 3:4/mobile layout, honest initial state, and unused asset cleanup (completed 2026-12-01)
 - [x] **Phase 6: Audio Synthesizer & Persistence** - Rich balanced `playCelebration()` stage fanfare, volume/mute `localStorage` persistence, and safe `AudioContext.resume()` on `M` shortcut (completed 2026-12-01)
 - [x] **Phase 7: Live UX, Modal Confirmation & Keyboard Safety** - Dark inline `.stage` confirmation modal (Fullscreen-safe + `Escape`), `Tab`-safe keyboard handling, HiDPI `confettiCanvas`, and VIP draw loading indicator (completed 2026-12-01)
+
+### 🚧 v1.3 Live Event Usability & Stage Clarity (In Progress)
+
+**Milestone Goal:** Menghilangkan seluruh friksi operasional bagi Operator/MC dan meningkatkan kejelasan visual bagi Audiens saat acara live berlangsung.
+
+- [ ] **Phase 8: Operator Flow, Safety & Mobile Controls** - Distinct `"Muat Daftar Hadiah"` initial CTA, unconditional `Reset` confirmation when winners exist, and sticky `.controls` on mobile/narrow viewports
+- [ ] **Phase 9: Stage Clarity, Winner Spotlight & Presenter Focus** - Persistent `.is-latest-winner` highlight, removal of distracting `flicker` animation, and optional "Mode Panggung" (`H`) to hide technical utility controls
 
 ## Phase Details
 

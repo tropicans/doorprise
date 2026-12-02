@@ -8,14 +8,17 @@ Aplikasi web mesin undian doorprize dengan Google Sheets sebagai sumber data (`P
 
 Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara live, dengan pencatatan pemenang yang akurat dan otomatis ke Google Sheets.
 
-## Current Milestone: v1.2 UI, Audio & Live UX Polish
+## Current Milestone: v1.3 Live Event Usability & Stage Clarity
 
-**Goal:** Memperbaiki seluruh temuan audit UI, Audio, aksesibilitas, dan keandalan UX panggung agar aplikasi siap digunakan tanpa hambatan saat acara live.
+**Goal:** Menghilangkan seluruh friksi operasional bagi Operator/MC dan meningkatkan kejelasan visual bagi Audiens saat acara live berlangsung.
 
 **Target features:**
-- Perbaikan UI & Aksesibilitas (touch target tombol Undi Ulang min 44px, penanganan nama pemenang panjang di proyektor, perbaikan celah layout 3:4/mobile, state awal jujur tanpa placeholder `Doorprize 1..10`, evaluasi animasi `vipPulse`, pembersihan `public/background.png`)
-- Peningkatan Audio Synthesizer (harmoni & bobot `playCelebration()`, penyelarasan gain/compressor, kontrol volume + persistensi status suara di `localStorage`, dan penanganan autoplay pada shortcut `M`)
-- Live UX & Keyboard Safety (modal konfirmasi inline gelap pengganti `window.confirm()` dengan dukungan `Escape` tanpa memutus Fullscreen, perbaikan intercept `Space`/`Enter` pada tombol non-utama, dan HiDPI scaling untuk `confettiCanvas`)
+- Membedakan label klik pertama (`"Muat Daftar Hadiah"`) dari klik kedua (`"Mulai Undian"`/`"Mulai Putar"`) agar mental model jelas
+- Konfirmasi `Reset` tetap muncul meskipun seluruh hadiah dalam sesi sudah selesai diundi
+- Kontrol operator sticky di bagian bawah pada layar kecil/mobile (`<= 760px`)
+- Sorotan persisten `.is-latest-winner` pada pemenang terbaru hingga undian berikutnya
+- Menghapus animasi `flicker` pada teks berputar agar nyaman di proyektor/LED
+- Toggle opsional "Mode Panggung" (`H` atau tombol) untuk menyembunyikan kontrol utilitas teknis dan tombol `↻` saat acara live
 
 ## Requirements
 
@@ -28,16 +31,16 @@ Undian doorprize berjalan adil, dramatis, dan tanpa gangguan teknis di acara liv
 - ✓ **UI-01..03**: Layout adaptif `3:1` / `16:9` / `3:4`, switcher rasio (`auto`, `3:1`, `16:9`, `3:4`), dan counter peserta tersisa live — v1.1
 - ✓ **VIP-01..03**: Mode undian `Otomatis` vs `Manual (VIP)`, `Mulai Putar` -> `Stop!`, dan shortcut wireless presenter (`ArrowRight`, `PageDown`, `Space`, `Enter`) — v1.1
 - ✓ **REL-01..03 & TEST-01**: Persistensi sesi `localStorage`, tombol `Undi Ulang` (Redraw), pemulihan error mid-session, dan unit test `node --test` — v1.1
+- ✓ **UIX-01..03, AUD-01..02, UX-01..02**: Touch target 44px, multi-line winner names, seamless layout, audio fanfare + volume persistence, modal konfirmasi Fullscreen-safe, HiDPI confetti, dan Tab-safe keys — v1.2
 
 ### Active
 
-- [ ] **UIX-01**: Tombol `Undi Ulang` (`.redraw-btn`) memenuhi minimum tap target `44px × 44px` dengan keterbacaan jelas dan tanpa menimpa teks pemenang
-- [ ] **UIX-02**: Nama pemenang panjang tampil terbaca di layar panggung tanpa terpotong fatal (`ellipsis`) oleh lebar kolom atau tombol inline
-- [ ] **UIX-03**: Layout `3:4` dan mobile (`<= 760px`) tampil menyatu tanpa celah ganda antar-pane, tanpa `vipPulse` tanpa alasan tertulis, state awal jujur tanpa placeholder `Doorprize 1..10`, dan aset tak terpakai (`public/background.png`) dibersihkan
-- [ ] **AUD-01**: `playCelebration()` memiliki harmoni & bobot suara panggung yang kaya dengan penyelarasan gain/compressor agar tidak mengalami *pumping*
-- [ ] **AUD-02**: Status mute (`Suara: ON/OFF`) dan kontrol volume tersimpan di `localStorage` serta menangani `AudioContext.resume()` saat shortcut `M` ditekan
-- [ ] **UX-01**: Seluruh konfirmasi destruktif (`Undi Ulang`, `Reset`) menggunakan modal konfirmasi inline gelap di dalam `.stage` (mendukung `Escape`, trap focus, dan tidak memutus Fullscreen)
-- [ ] **UX-02**: Handler keyboard global (`Space`/`Enter`) tidak mencegat aktivasi tombol lain yang sedang difokuskan (`Tab`), dan `confettiCanvas` mendukung HiDPI (`devicePixelRatio`) serta indikator loading VIP saat menunggu `/api/draw`
+- [ ] **UXR-01**: Tombol utama membedakan state belum memuat hadiah (`"Muat Daftar Hadiah"`) dari state siap mengundi (`"Mulai Undian"` / `"Mulai Putar"`)
+- [ ] **UXR-02**: Tombol `Reset` selalu meminta konfirmasi modal selama ada pemenang di sesi (`session.some((s) => s.winner)`), termasuk setelah semua hadiah selesai diundi
+- [ ] **UXR-03**: Bar `.controls` bersifat `sticky` di bagian bawah pada viewport sempit/mobile (`<= 760px`) sehingga operator tidak kehilangan akses kontrol saat menggulir daftar hadiah
+- [ ] **UXR-04**: Pemenang terbaru mempertahankan sorotan visual persisten (`.is-latest-winner`) hingga hadiah berikutnya mulai diundi atau sesi direset
+- [ ] **UXR-05**: Animasi `flicker` (`opacity` berkedip cepat) dihapus dari `.winner-name.spinning` agar nyaman dilihat di proyektor/LED besar
+- [ ] **UXR-06**: Tersedia toggle "Mode Panggung" (tombol & shortcut `H`) yang menyembunyikan kontrol utilitas teknis dan tombol `↻` agar layar audiens tampil bersih saat acara live
 
 ### Out of Scope
 

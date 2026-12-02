@@ -1140,10 +1140,10 @@ if (resetBtn) {
     ) {
       return;
     }
-    if (session.some((s) => s.winner) && getRemainingPrizeCount() > 0) {
+    if (session.some((s) => s.winner)) {
       const confirmed = await openConfirmModal({
         title: "Reset Sesi Undian",
-        message: "Reset sesi saat ini dan mulai dari awal? Sisa hadiah yang belum diundi akan dikosongkan dari tampilan.",
+        message: "Reset sesi saat ini dan mulai dari awal? Daftar pemenang pada layar akan dikosongkan.",
         confirmLabel: "Ya, Reset",
       });
       if (!confirmed) {
@@ -1160,10 +1160,10 @@ if (resetBtn) {
     const emptyTitleEl = document.getElementById("empty-title");
     const emptyDescEl = document.getElementById("empty-desc");
     if (emptyTitleEl) emptyTitleEl.textContent = "Belum ada sesi aktif";
-    if (emptyDescEl) emptyDescEl.textContent = 'Klik "Mulai Undian" atau tekan Spasi untuk memuat daftar hadiah dari sheet PUTAR.';
-    setStartButton("Mulai Undian", "btn-primary");
+    if (emptyDescEl) emptyDescEl.textContent = 'Klik "Muat Daftar Hadiah" atau tekan Spasi untuk memuat daftar hadiah dari sheet PUTAR.';
+    setStartButton("Muat Daftar Hadiah", "btn-primary");
     setStatus(
-      'Klik "Mulai Undian" (atau tekan Spasi) untuk memulai undian doorprize.',
+      'Klik "Muat Daftar Hadiah" (atau tekan Spasi) untuk memuat daftar doorprize.',
       "idle"
     );
     renderRows(-1);

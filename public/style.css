@@ -657,6 +657,9 @@ button:disabled,
 
   .stage[data-ratio="auto"] .controls,
   .stage[data-ratio="4:3"] .controls {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
     flex-wrap: wrap;
     gap: 10px;
   }

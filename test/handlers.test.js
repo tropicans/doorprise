@@ -25,7 +25,8 @@ describe("lib/handlers.js", () => {
   beforeEach(() => {
     callLog = [];
     const defaultSheets = {
-      getPutarPrizes: async () => [{ row: 2, name: "Sepeda" }],
+      getPutarPrizes: async () => [{ row: 2, name: "Sepeda", isVip: false }],
+      getVipPrizes: async () => [{ row: 2, name: "Mobil", isVip: true }],
       getDataParticipants: async () => [
         { row: 2, name: "Andi" },
         { row: 3, name: "Budi" },
@@ -33,6 +34,7 @@ describe("lib/handlers.js", () => {
       appendWinner: async () => {},
       deleteDataRow: async () => {},
       markPutarPrizeDone: async () => {},
+      markVipPrizeDone: async () => {},
       disqualifyWinnerInMenang: async () => ({ updated: true, row: 2 }),
     };
 
@@ -44,6 +46,10 @@ describe("lib/handlers.js", () => {
       getPutarPrizes: (...args) => {
         callLog.push(["getPutarPrizes", ...args]);
         return mockSheets.getPutarPrizes(...args);
+      },
+      getVipPrizes: (...args) => {
+        callLog.push(["getVipPrizes", ...args]);
+        return mockSheets.getVipPrizes(...args);
       },
       getDataParticipants: (...args) => {
         callLog.push(["getDataParticipants", ...args]);
@@ -60,6 +66,10 @@ describe("lib/handlers.js", () => {
       markPutarPrizeDone: (...args) => {
         callLog.push(["markPutarPrizeDone", ...args]);
         return mockSheets.markPutarPrizeDone(...args);
+      },
+      markVipPrizeDone: (...args) => {
+        callLog.push(["markVipPrizeDone", ...args]);
+        return mockSheets.markVipPrizeDone(...args);
       },
       disqualifyWinnerInMenang: (...args) => {
         callLog.push(["disqualifyWinnerInMenang", ...args]);
@@ -93,17 +103,13 @@ describe("lib/handlers.js", () => {
       assert.equal(res.statusCode, 400);
     });
 
-    it("returns 200 with sequential regular prizes (!isVip) capped at PRIZES_PER_SESSION", async () => {
-      const mixedPrizes = [
-        { row: 2, name: "VIP Awal", isVip: true },
-        ...Array.from({ length: 12 }, (_, i) => ({
-          row: i + 3,
-          name: `Hadiah ${i + 1}`,
-          isVip: false,
-        })),
-        { row: 15, name: "VIP Akhir", isVip: true },
-      ];
-      mockSheets.getPutarPrizes = async () => mixedPrizes;
+    it("returns 200 with sequential regular prizes from PUTAR capped at PRIZES_PER_SESSION", async () => {
+      const regularPrizes = Array.from({ length: 12 }, (_, i) => ({
+        row: i + 2,
+        name: `Hadiah ${i + 1}`,
+        isVip: false,
+      }));
+      mockSheets.getPutarPrizes = async () => regularPrizes;
 
       const res = createMockRes();
       await handlers.sessionStart({ method: "GET" }, res);
@@ -117,18 +123,17 @@ describe("lib/handlers.js", () => {
         Array.from({ length: 10 }, (_, i) => `Hadiah ${i + 1}`)
       );
       assert.equal(res.body.prizes[0], res.body.prizeItems[0].name);
+      assert.equal(callLog.some((c) => c[0] === "getPutarPrizes"), true);
+      assert.equal(callLog.some((c) => c[0] === "getVipPrizes"), false);
     });
 
-    it("returns 200 with all VIP prizes in sequential order without 10-item cap when mode=vip", async () => {
-      const mixedPrizes = [
-        { row: 2, name: "Reguler 1", isVip: false },
-        ...Array.from({ length: 12 }, (_, i) => ({
-          row: i + 3,
-          name: `VIP ${i + 1}`,
-          isVip: true,
-        })),
-      ];
-      mockSheets.getPutarPrizes = async () => mixedPrizes;
+    it("returns 200 with all VIP prizes from VIP sheet without 10-item cap when mode=vip", async () => {
+      const vipPrizes = Array.from({ length: 12 }, (_, i) => ({
+        row: i + 2,
+        name: `VIP ${i + 1}`,
+        isVip: true,
+      }));
+      mockSheets.getVipPrizes = async () => vipPrizes;
 
       const res = createMockRes();
       await handlers.sessionStart({ method: "GET", query: { mode: "vip" } }, res);
@@ -140,22 +145,16 @@ describe("lib/handlers.js", () => {
         res.body.prizes,
         Array.from({ length: 12 }, (_, i) => `VIP ${i + 1}`)
       );
+      assert.equal(callLog.some((c) => c[0] === "getVipPrizes"), true);
+      assert.equal(callLog.some((c) => c[0] === "getPutarPrizes"), false);
     });
 
-    it("returns 400 when no matching regular or VIP prizes are available", async () => {
-      mockSheets.getPutarPrizes = async () => [
-        { row: 2, name: "VIP Only", isVip: true },
-      ];
-      const resAuto = createMockRes();
-      await handlers.sessionStart({ method: "GET" }, resAuto);
-      assert.equal(resAuto.statusCode, 400);
-
-      mockSheets.getPutarPrizes = async () => [
-        { row: 2, name: "Regular Only", isVip: false },
-      ];
+    it("returns 400 when VIP sheet is empty on mode=vip", async () => {
+      mockSheets.getVipPrizes = async () => [];
       const resVip = createMockRes();
       await handlers.sessionStart({ method: "GET", url: "/api/session/start?mode=vip" }, resVip);
       assert.equal(resVip.statusCode, 400);
+      assert.equal(resVip.body.error, "Sheet VIP kosong atau semua hadiah sudah diundi");
     });
   });
 
@@ -213,6 +212,43 @@ describe("lib/handlers.js", () => {
         "deleteDataRow",
         "getPutarPrizes",
         "markPutarPrizeDone",
+      ]);
+      assert.equal(callLog[4][1], 2);
+    });
+
+    it("marks VIP sheet via markVipPrizeDone when isVip is true with prizeRow", async () => {
+      const res = createMockRes();
+      await handlers.draw(
+        { method: "POST", body: { doorprize: "Mobil", prizeRow: 5, isVip: true } },
+        res
+      );
+
+      assert.equal(res.statusCode, 200);
+      const ops = callLog.map((c) => c[0]);
+      assert.deepEqual(ops, [
+        "getDataParticipants",
+        "appendWinner",
+        "deleteDataRow",
+        "markVipPrizeDone",
+      ]);
+      assert.equal(callLog[3][1], 5);
+    });
+
+    it("falls back to getVipPrizes + markVipPrizeDone when isVip is true and prizeRow is omitted", async () => {
+      const res = createMockRes();
+      await handlers.draw(
+        { method: "POST", body: { doorprize: "Mobil", isVip: true } },
+        res
+      );
+
+      assert.equal(res.statusCode, 200);
+      const ops = callLog.map((c) => c[0]);
+      assert.deepEqual(ops, [
+        "getDataParticipants",
+        "appendWinner",
+        "deleteDataRow",
+        "getVipPrizes",
+        "markVipPrizeDone",
       ]);
       assert.equal(callLog[4][1], 2);
     });
@@ -297,6 +333,29 @@ describe("lib/handlers.js", () => {
         "deleteDataRow",
         "markPutarPrizeDone",
       ]);
+    });
+
+    it("marks VIP sheet via markVipPrizeDone on redraw when isVip is true", async () => {
+      mockSheets.getDataParticipants = async () => [{ row: 5, name: "Citra" }];
+      const res = createMockRes();
+      await handlers.redraw(
+        {
+          method: "POST",
+          body: { doorprize: "Mobil", previousWinner: "Andi", prizeRow: 3, isVip: true },
+        },
+        res
+      );
+
+      assert.equal(res.statusCode, 200);
+      const ops = callLog.map((c) => c[0]);
+      assert.deepEqual(ops, [
+        "getDataParticipants",
+        "disqualifyWinnerInMenang",
+        "appendWinner",
+        "deleteDataRow",
+        "markVipPrizeDone",
+      ]);
+      assert.equal(callLog[4][1], 3);
     });
   });
 

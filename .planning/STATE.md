@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-12-01)
 Phase: Not started (defining requirements)
 Plan: —
 Status: Defining requirements
-Last activity: 2026-12-02 - Completed quick task 261202-d3y: Sequential prize ordering and VIP prize marker in Google Sheet
+Last activity: 2026-12-02 - Completed quick task 261202-dea: Read VIP prizes from separate VIP sheet
 
 ## Performance Metrics
 
@@ -70,6 +70,7 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 261201-n2t | Save design.md | 2026-12-01 | 2d334a8 | [261201-n2t-save-design-md](./quick/261201-n2t-save-design-md/) |
 | 261202-d3y | Sequential prize ordering and VIP prize marker in Google Sheet | 2026-12-02 | 81c7ae0 | [261202-d3y-sequential-prize-ordering-and-vip-prize-](./quick/261202-d3y-sequential-prize-ordering-and-vip-prize-/) |
+| 261202-dea | Read VIP prizes from separate VIP sheet | 2026-12-02 | 83f3b4f | [261202-dea-read-vip-prizes-from-separate-vip-sheet](./quick/261202-dea-read-vip-prizes-from-separate-vip-sheet/) |
 
 ## Session Continuity
 

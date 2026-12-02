@@ -5,6 +5,7 @@ const prizeBodyRight = document.getElementById("prize-body-right");
 const startBtn = document.getElementById("start-btn");
 const fullscreenBtn = document.getElementById("fullscreen-btn");
 const stageModeBtn = document.getElementById("stage-mode-btn");
+const openDisplayBtn = document.getElementById("open-display-btn");
 const modeBtn = document.getElementById("mode-btn");
 const resetBtn = document.getElementById("reset-btn");
 const pauseBtn = document.getElementById("pause-btn");
@@ -64,8 +65,20 @@ let drawMode = "auto"; // "auto" | "vip"
 let sessionMode = null; // "auto" | "vip" | null
 let vipState = "idle"; // "idle" | "ready" | "spinning" | "stopping" | "revealed"
 let vipActiveIndex = -1;
+const isDisplayMode = new URLSearchParams(window.location.search).get("display") === "1";
 let vipSpinTimer = null;
 let decoyPoolCache = ["Peserta Undian", "Kandidat", "Pemenang", "Doorprize"];
+let celebrateCounter = 0;
+let activeSpinIndex = -1;
+let activeSpinName = "";
+let isSpinning = false;
+let isStopping = false;
+let currentStatusText = 'Tekan Spasi atau klik "Muat Daftar Hadiah" untuk memulai.';
+let currentStatusState = "idle";
+let syncThrottleTimer = null;
+let lastSyncSentAt = 0;
+let hasReceivedInitialDisplayState = false;
+let lastCelebrateCounter = 0;
 
 // ---------------------------------------------------------------------------
 // Web Audio API Synthesizer (Zero-dependency SFX)
@@ -502,7 +515,144 @@ const STATE_BADGE_LABELS = {
   error: "GALAT",
 };
 
+function buildDisplayPayload() {
+  return {
+    session: session.map((item) => ({
+      prize: item.prize,
+      prizeRow: item.prizeRow ?? null,
+      winner: item.winner || null,
+      winnerNik: item.winnerNik || null,
+    })),
+    phase,
+    drawMode,
+    sessionMode,
+    vipState,
+    vipActiveIndex,
+    latestWinnerIndex,
+    isSpinning,
+    isStopping,
+    activeSpinIndex,
+    activeSpinName,
+    celebrate: celebrateCounter,
+    statusText: currentStatusText,
+    statusState: currentStatusState,
+    displayRatio: currentRatioMode,
+    participantsCount: remainingParticipants,
+  };
+}
+
+function sendDisplayStateNow() {
+  lastSyncSentAt = Date.now();
+  if (syncThrottleTimer) {
+    clearTimeout(syncThrottleTimer);
+    syncThrottleTimer = null;
+  }
+  apiFetch("/api/display/state", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(buildDisplayPayload()),
+  }).catch(() => {});
+}
+
+function syncDisplayState({ immediate = false } = {}) {
+  if (isDisplayMode) return;
+  if (pinRequired && !adminToken) return;
+  if (immediate) {
+    sendDisplayStateNow();
+    return;
+  }
+  const elapsed = Date.now() - lastSyncSentAt;
+  if (elapsed >= 90 && !syncThrottleTimer) {
+    sendDisplayStateNow();
+    return;
+  }
+  if (!syncThrottleTimer) {
+    syncThrottleTimer = setTimeout(() => {
+      syncThrottleTimer = null;
+      sendDisplayStateNow();
+    }, Math.max(0, 90 - elapsed));
+  }
+}
+
+function applyRemoteDisplayState(remote) {
+  if (!remote || typeof remote !== "object") return;
+
+  session = Array.isArray(remote.session) ? remote.session : [];
+  phase = remote.phase || "idle";
+  drawMode = remote.drawMode === "vip" ? "vip" : "auto";
+  sessionMode = remote.sessionMode || null;
+  vipState = remote.vipState || "idle";
+  vipActiveIndex = Number.isInteger(remote.vipActiveIndex) ? remote.vipActiveIndex : -1;
+  latestWinnerIndex = Number.isInteger(remote.latestWinnerIndex) ? remote.latestWinnerIndex : -1;
+
+  applyRatioMode(remote.displayRatio || "auto");
+  updateParticipantCount(remote.participantsCount ?? null);
+  setStatus(remote.statusText || "", remote.statusState || "idle");
+
+  const activeIdx =
+    drawMode === "vip"
+      ? vipActiveIndex
+      : Number.isInteger(remote.activeSpinIndex)
+      ? remote.activeSpinIndex
+      : -1;
+  renderRows(activeIdx);
+
+  if (remote.isSpinning && Number.isInteger(remote.activeSpinIndex) && remote.activeSpinIndex >= 0 && drawMode !== "vip") {
+    const row = document.querySelector(`tr[data-index="${remote.activeSpinIndex}"]`);
+    const winnerTd = row ? row.querySelector(".winner-name") : null;
+    if (winnerTd) {
+      winnerTd.classList.remove("is-pending");
+      winnerTd.classList.add("spinning");
+      if (remote.activeSpinName) {
+        const textEl = winnerTd.querySelector(".winner-text") || winnerTd;
+        textEl.textContent = remote.activeSpinName;
+      }
+    }
+  } else if (
+    drawMode === "vip" &&
+    (remote.isSpinning || remote.isStopping || vipState === "spinning" || vipState === "stopping")
+  ) {
+    if (vipWinnerBoxEl) {
+      vipWinnerBoxEl.classList.remove("is-revealed");
+      vipWinnerBoxEl.classList.add("is-spinning");
+    }
+    if (vipWinnerTextEl) {
+      vipWinnerTextEl.classList.remove("is-pending");
+      vipWinnerTextEl.classList.add("spinning");
+      if (remote.activeSpinName) {
+        vipWinnerTextEl.textContent = remote.activeSpinName;
+      }
+    }
+  }
+
+  const remoteCelebrate = Number.isInteger(remote.celebrate) ? remote.celebrate : 0;
+  if (!hasReceivedInitialDisplayState) {
+    hasReceivedInitialDisplayState = true;
+    lastCelebrateCounter = remoteCelebrate;
+  } else if (remoteCelebrate > lastCelebrateCounter) {
+    lastCelebrateCounter = remoteCelebrate;
+    if (drawMode !== "vip" && latestWinnerIndex >= 0) {
+      const wonRow = document.querySelector(`tr[data-index="${latestWinnerIndex}"]`);
+      if (wonRow) wonRow.classList.add("won-burst");
+    }
+    triggerConfetti();
+  }
+}
+
+function connectDisplayStream() {
+  if (!isDisplayMode || typeof EventSource !== "function") return;
+  const es = new EventSource("/api/display/stream");
+  es.addEventListener("state", (event) => {
+    try {
+      const remote = JSON.parse(event.data);
+      applyRemoteDisplayState(remote);
+    } catch (_) {}
+  });
+}
+
 function setStatus(msg, state = "idle") {
+  currentStatusText = msg;
+  currentStatusState = state;
   statusEl.textContent = msg;
   if (stageEl) {
     stageEl.dataset.state = state;
@@ -511,6 +661,7 @@ function setStatus(msg, state = "idle") {
     statusBadgeEl.dataset.state = state;
     statusBadgeEl.textContent = STATE_BADGE_LABELS[state] || "SIAP";
   }
+  syncDisplayState({ immediate: true });
 }
 
 function setStartButton(label, variantClass = "btn-primary") {
@@ -547,6 +698,7 @@ function applyRatioMode(mode) {
     ratioBtn.textContent = "Layar: " + RATIO_LABELS[currentRatioMode];
   }
   requestAnimationFrame(() => resizeConfettiCanvas());
+  syncDisplayState({ immediate: true });
 }
 
 function updateParticipantCount(count) {
@@ -556,6 +708,7 @@ function updateParticipantCount(count) {
     participantCountEl.textContent =
       remainingParticipants === null ? "Peserta: -" : "Peserta: " + remainingParticipants;
   }
+  syncDisplayState({ immediate: true });
 }
 
 async function fetchParticipantCount() {
@@ -646,6 +799,7 @@ async function checkAuthStatus() {
     if (!pinRequired) {
       hidePinModal();
       fetchParticipantCount();
+      syncDisplayState({ immediate: true });
       return;
     }
     let savedToken = "";
@@ -654,6 +808,7 @@ async function checkAuthStatus() {
     } catch (_) {}
     if (savedToken && (await verifyExistingToken(savedToken))) {
       fetchParticipantCount();
+      syncDisplayState({ immediate: true });
       return;
     }
     showPinModal();
@@ -886,6 +1041,10 @@ async function redrawRow(index) {
     }
     if (vipWinnerTextEl) vipWinnerTextEl.classList.add("spinning");
   }
+  isSpinning = true;
+  isStopping = false;
+  activeSpinIndex = index;
+  activeSpinName = "";
   setStatus(`Mengundi ulang: ${item.prize} ...`, "drawing");
 
   try {
@@ -907,12 +1066,17 @@ async function redrawRow(index) {
       updateParticipantCount(data.remaining);
     }
 
-    await animateReveal(winnerTextEl, data.decoys, data.winner);
+    await animateReveal(winnerTextEl, data.decoys, data.winner, index);
     if (winnerTd) winnerTd.classList.remove("spinning");
+    isSpinning = false;
+    isStopping = false;
+    activeSpinIndex = -1;
+    activeSpinName = "";
 
     session[index].winner = data.winner;
     session[index].winnerNik = data.winnerNik || "";
     latestWinnerIndex = index;
+    celebrateCounter += 1;
     saveSessionState();
 
     if (isVipStageActive) {
@@ -943,6 +1107,10 @@ async function redrawRow(index) {
       if (wonRow) wonRow.classList.add("won-burst");
     }
   } catch (err) {
+    isSpinning = false;
+    isStopping = false;
+    activeSpinIndex = -1;
+    activeSpinName = "";
     if (winnerTd) winnerTd.classList.remove("spinning");
     if (isVipStageActive && vipWinnerTextEl) vipWinnerTextEl.classList.remove("spinning");
     renderRows(drawMode === "vip" ? vipActiveIndex : -1);
@@ -993,12 +1161,17 @@ function updateModeButtonUI() {
 }
 
 function prepareVipReadyState() {
+  isSpinning = false;
+  isStopping = false;
+  activeSpinIndex = -1;
+  activeSpinName = "";
   vipActiveIndex = getNextUndrawnIndex();
   if (vipActiveIndex === -1) {
     phase = "idle";
     vipState = "idle";
     renderRows(-1);
     setStartButton("Sesi Baru", "btn-primary");
+    celebrateCounter += 1;
     setStatus(
       "Sesi selesai. Semua " +
         session.length +
@@ -1035,6 +1208,10 @@ function startVipSpin() {
   if (vipState !== "ready" || vipActiveIndex < 0) return;
   vipState = "spinning";
   phase = "drawing";
+  isSpinning = true;
+  isStopping = false;
+  activeSpinIndex = vipActiveIndex;
+  activeSpinName = "";
   updateModeButtonUI();
   updateResetButtonUI();
 
@@ -1062,10 +1239,13 @@ function startVipSpin() {
   let tickIndex = 0;
   function spinTick() {
     if (vipState !== "spinning" && vipState !== "stopping") return;
+    const candidateName = decoyPoolCache[tickIndex % decoyPoolCache.length];
+    activeSpinName = candidateName;
     if (vipWinnerTextEl) {
-      vipWinnerTextEl.textContent = decoyPoolCache[tickIndex % decoyPoolCache.length];
+      vipWinnerTextEl.textContent = candidateName;
     }
     playTick();
+    syncDisplayState();
     tickIndex += 1;
     vipSpinTimer = setTimeout(spinTick, 55);
   }
@@ -1075,6 +1255,7 @@ function startVipSpin() {
 async function stopVipSpin() {
   if (vipState !== "spinning") return;
   vipState = "stopping";
+  isStopping = true;
   startBtn.disabled = true;
   setStartButton("Menyimpan...", "btn-warning");
   updateModeButtonUI();
@@ -1105,11 +1286,16 @@ async function stopVipSpin() {
       updateParticipantCount(drawData.remaining);
     }
 
-    await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner);
+    await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner, idx);
+    isSpinning = false;
+    isStopping = false;
+    activeSpinIndex = -1;
+    activeSpinName = "";
 
     session[idx].winner = drawData.winner;
     session[idx].winnerNik = drawData.winnerNik || "";
     latestWinnerIndex = idx;
+    celebrateCounter += 1;
 
     const hasMore = getNextUndrawnIndex() !== -1;
     if (hasMore) {
@@ -1141,6 +1327,10 @@ async function stopVipSpin() {
     updateModeButtonUI();
     updateResetButtonUI();
   } catch (err) {
+    isSpinning = false;
+    isStopping = false;
+    activeSpinIndex = -1;
+    activeSpinName = "";
     if (vipSpinTimer) {
       clearTimeout(vipSpinTimer);
       vipSpinTimer = null;
@@ -1319,6 +1509,10 @@ async function runDraws() {
       }
 
       renderRows(i);
+      isSpinning = true;
+      isStopping = false;
+      activeSpinIndex = i;
+      activeSpinName = "";
       setStatus(`Mengundi (${i + 1}/${session.length}): ${session[i].prize} ...`, "drawing");
 
       const row = document.querySelector(`tr[data-index="${i}"]`);
@@ -1341,6 +1535,10 @@ async function runDraws() {
         drawData = await drawRes.json();
         if (!drawRes.ok) throw new Error(drawData.error || "Gagal mengundi");
       } catch (err) {
+        isSpinning = false;
+        isStopping = false;
+        activeSpinIndex = -1;
+        activeSpinName = "";
         if (winnerTd) winnerTd.classList.remove("spinning");
         isPaused = true;
         phase = "paused";
@@ -1366,13 +1564,19 @@ async function runDraws() {
         updateParticipantCount(drawData.remaining);
       }
 
-      await animateReveal(winnerTd, drawData.decoys, drawData.winner);
+      await animateReveal(winnerTd, drawData.decoys, drawData.winner, i);
+      isSpinning = false;
+      isStopping = false;
+      activeSpinIndex = -1;
+      activeSpinName = "";
 
       session[i].winner = drawData.winner;
       session[i].winnerNik = drawData.winnerNik || "";
       latestWinnerIndex = i;
+      celebrateCounter += 1;
       saveSessionState();
       renderRows(i + 1);
+      syncDisplayState({ immediate: true });
 
       // Play Tada chime & burst animation
       playTada();
@@ -1395,10 +1599,11 @@ async function runDraws() {
       }
     }
 
-    setStatus(`Sesi selesai. Semua ${session.length} doorprize telah sukses diundi.`, "complete");
+    celebrateCounter += 1;
     phase = "idle";
     saveSessionState();
     setStartButton("Sesi Baru", "btn-primary");
+    setStatus(`Sesi selesai. Semua ${session.length} doorprize telah sukses diundi.`, "complete");
 
     // Grand Celebration
     triggerConfetti();
@@ -1416,7 +1621,7 @@ async function runDraws() {
   }
 }
 
-function animateReveal(cell, decoys, finalName) {
+function animateReveal(cell, decoys, finalName, spinIndex = -1) {
   return new Promise((resolve) => {
     const pool = decoys && decoys.length ? decoys : ["...", finalName];
     const totalTicks = 16;
@@ -1432,7 +1637,14 @@ function animateReveal(cell, decoys, finalName) {
         resolve();
         return;
       }
-      if (cell) cell.textContent = pool[i % pool.length];
+      const candidateName = pool[i % pool.length];
+      if (cell) cell.textContent = candidateName;
+      if (spinIndex >= 0) {
+        activeSpinIndex = spinIndex;
+        isSpinning = true;
+      }
+      activeSpinName = candidateName;
+      syncDisplayState();
       playTick();
       i += 1;
       delay += 12; // gradual deceleration
@@ -1610,6 +1822,12 @@ if (stageModeBtn) {
   });
 }
 
+if (openDisplayBtn && !isDisplayMode) {
+  openDisplayBtn.addEventListener("click", () => {
+    window.open("/?display=1", "doorprize-public-display", "noopener,noreferrer");
+  });
+}
+
 fullscreenBtn.addEventListener("click", () => {
   if (!document.fullscreenElement) {
     document.documentElement.requestFullscreen().catch(() => {});
@@ -1681,6 +1899,13 @@ if (vipCustomInputEl) {
 }
 
 document.addEventListener("keydown", (e) => {
+  if (isDisplayMode) {
+    if (e.key === "f" || e.key === "F") {
+      e.preventDefault();
+      if (fullscreenBtn) fullscreenBtn.click();
+    }
+    return;
+  }
   if (pinModalEl && !pinModalEl.hidden) return;
   if (confirmModalEl && !confirmModalEl.hidden) return;
   const activeTag = document.activeElement?.tagName;
@@ -1760,6 +1985,7 @@ if (pinFormEl) {
       const result = await verifyPinAndUnlock(candidate);
       if (result.ok) {
         fetchParticipantCount();
+        syncDisplayState({ immediate: true });
       } else {
         showPinModal(result.error);
       }
@@ -1775,8 +2001,19 @@ if (pinFormEl) {
 }
 
 // Initial Placeholder Render & Startup Sync
-applyRatioMode(getInitialRatioMode());
-restoreAudioPreferences();
-restoreStageMode();
-restoreSessionState();
-checkAuthStatus();
+if (isDisplayMode) {
+  if (stageEl) {
+    stageEl.dataset.displayMode = "true";
+  }
+  document.title = "Layar Panggung — Undian Doorprize";
+  soundEnabled = false;
+  applyAudioSettings();
+  applyRatioMode(getInitialRatioMode());
+  connectDisplayStream();
+} else {
+  applyRatioMode(getInitialRatioMode());
+  restoreAudioPreferences();
+  restoreStageMode();
+  restoreSessionState();
+  checkAuthStatus();
+}

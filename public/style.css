@@ -1006,6 +1006,24 @@ button:disabled,
   display: none;
 }
 
+/* Public Display Mode (?display=1 / /display): Read-only stage for projector/LED */
+.stage[data-display-mode="true"] .buttons,
+.stage[data-display-mode="true"] .redraw-btn,
+.stage[data-display-mode="true"] #vip-redraw-btn,
+.stage[data-display-mode="true"] #vip-input-row,
+.stage[data-display-mode="true"] #pin-modal {
+  display: none !important;
+}
+
+.stage[data-display-mode="true"] .controls {
+  justify-content: center;
+}
+
+.stage[data-display-mode="true"] .status-wrap {
+  width: 100%;
+  justify-content: center;
+}
+
 /* Reduced Motion Accessibility (R-39) */
 @media (prefers-reduced-motion: reduce) {
   .prize-table tr,

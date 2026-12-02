@@ -3,6 +3,7 @@ const express = require("express");
 const path = require("path");
 const handlers = require("./lib/handlers");
 const auth = require("./lib/auth");
+const displaySync = require("./lib/displaySync");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -23,12 +24,16 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "16kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
+app.get("/display", (req, res) => res.redirect(302, "/?display=1"));
 app.get("/api/auth/status", auth.authStatus);
 app.post("/api/auth/verify", auth.authVerify);
 app.get("/api/session/start", handlers.sessionStart);
 app.post("/api/draw", handlers.draw);
 app.post("/api/redraw", handlers.redraw);
 app.get("/api/participants/count", handlers.participantsCount);
+app.get("/api/display/stream", displaySync.stream);
+app.get("/api/display/state", displaySync.getState);
+app.post("/api/display/state", displaySync.updateState);
 
 app.listen(PORT, () => {
   console.log(`Doorprize app berjalan di http://localhost:${PORT}`);

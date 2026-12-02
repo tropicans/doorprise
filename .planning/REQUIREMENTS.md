@@ -9,26 +9,26 @@ Requirements for Milestone v1.4 (Security Hardening: Critical to Medium). Each m
 
 ### Dependency, RNG & Input Hardening
 
-- [ ] **SEC-01**: Kerentanan dependensi produksi (`proxy-addr`, `body-parser`, `qs`) diperbaiki melalui `npm audit fix` tanpa breaking changes
-- [ ] **SEC-02**: Seluruh pengundian pemenang dan pengacakan decoy/hadiah di `lib/handlers.js` dan `lib/shuffle.js` menggunakan CSPRNG `crypto.randomInt()`
-- [ ] **SEC-03**: Input API (`doorprize`, `previousWinner`) dibatasi panjangnya (`<= 200` karakter), payload Express JSON dibatasi `16kb`, dan error HTTP 500 mengembalikan pesan generik tanpa membocorkan detail internal ke client
+- [x] **SEC-01**: Kerentanan dependensi produksi (`proxy-addr`, `body-parser`, `qs`) diperbaiki melalui `npm audit fix` tanpa breaking changes
+- [x] **SEC-02**: Seluruh pengundian pemenang dan pengacakan decoy/hadiah di `lib/handlers.js` dan `lib/shuffle.js` menggunakan CSPRNG `crypto.randomInt()`
+- [x] **SEC-03**: Input API (`doorprize`, `previousWinner`) dibatasi panjangnya (`<= 200` karakter), payload Express JSON dibatasi `16kb`, dan error HTTP 500 mengembalikan pesan generik tanpa membocorkan detail internal ke client
 
 ### Auth Hardening, Rate Limiting & Security Headers
 
-- [ ] **SEC-04**: Endpoint `POST /api/auth/verify` dilindungi rate limiter per IP (maksimal 5 percobaan gagal per menit dengan lockout sementara) untuk mencegah brute-force `ADMIN_PIN`
-- [ ] **SEC-05**: Verifikasi `ADMIN_PIN` menerbitkan HMAC-signed session token (berlaku 12 jam) sehingga browser tidak menyimpan atau mengirim PIN mentah di setiap request
-- [ ] **SEC-06**: `server.js` dan `vercel.json` menerapkan HTTP Security Headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) dan menonaktifkan header `X-Powered-By`
+- [x] **SEC-04**: Endpoint `POST /api/auth/verify` dilindungi rate limiter per IP (maksimal 5 percobaan gagal per menit dengan lockout sementara) untuk mencegah brute-force `ADMIN_PIN`
+- [x] **SEC-05**: Verifikasi `ADMIN_PIN` menerbitkan HMAC-signed session token (berlaku 12 jam) sehingga browser tidak menyimpan atau mengirim PIN mentah di setiap request
+- [x] **SEC-06**: `server.js` dan `vercel.json` menerapkan HTTP Security Headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) dan menonaktifkan header `X-Powered-By`
 
 ## Traceability
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| SEC-01 | Phase 10 | Pending |
-| SEC-02 | Phase 10 | Pending |
-| SEC-03 | Phase 10 | Pending |
-| SEC-04 | Phase 11 | Pending |
-| SEC-05 | Phase 11 | Pending |
-| SEC-06 | Phase 11 | Pending |
+| SEC-01 | Phase 10 | Complete |
+| SEC-02 | Phase 10 | Complete |
+| SEC-03 | Phase 10 | Complete |
+| SEC-04 | Phase 11 | Complete |
+| SEC-05 | Phase 11 | Complete |
+| SEC-06 | Phase 11 | Complete |
 
 **Coverage:**
 

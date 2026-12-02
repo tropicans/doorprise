@@ -5,7 +5,7 @@
 - ✅ **v1.1 Live Event & Multi-Screen Enhancements** - Phases 1-4 (shipped 2026-12-01)
 - ✅ **v1.2 UI, Audio & Live UX Polish** - Phases 5-7 (shipped 2026-12-01)
 - ✅ **v1.3 Live Event Usability & Stage Clarity** - Phases 8-9 (shipped 2026-12-02)
-- 🚧 **v1.4 Security Hardening** - Phases 10-11 (in progress)
+- ✅ **v1.4 Security Hardening** - Phases 10-11 (shipped 2026-12-02)
 
 ## Phases
 
@@ -38,8 +38,8 @@
 
 **Milestone Goal:** Menutup seluruh temuan keamanan Critical, High, dan Medium dari Security Audit tanpa mengubah alur operasional acara live.
 
-- [ ] **Phase 10: Dependency Audit, CSPRNG & Input/Error Hardening** - Run `npm audit fix`, switch draw/shuffle RNG to `crypto.randomInt()`, enforce input/body bounds, and sanitize HTTP 500 error responses
-- [ ] **Phase 11: Auth Hardening, Rate Limiting & Security Headers** - Add brute-force rate limiting on `/api/auth/verify`, issue HMAC-signed session tokens, and enforce HTTP Security Headers + disable `X-Powered-By` in `server.js` & `vercel.json`
+- [x] **Phase 10: Dependency Audit, CSPRNG & Input/Error Hardening** - Run `npm audit fix`, switch draw/shuffle RNG to `crypto.randomInt()`, enforce input/body bounds, and sanitize HTTP 500 error responses (completed 2026-12-02)
+- [x] **Phase 11: Auth Hardening, Rate Limiting & Security Headers** - Add brute-force rate limiting on `/api/auth/verify`, issue HMAC-signed session tokens, and enforce HTTP Security Headers + disable `X-Powered-By` in `server.js` & `vercel.json` (completed 2026-12-02)
 
 ## Phase Details
 

@@ -36,7 +36,7 @@ const RATIO_STORAGE_KEY = "doorprize_ratio";
 const SOUND_ENABLED_STORAGE_KEY = "doorprize_sound_enabled";
 const SOUND_VOLUME_STORAGE_KEY = "doorprize_sound_volume";
 const STAGE_MODE_STORAGE_KEY = "doorprize_stage_mode";
-const ADMIN_PIN_STORAGE_KEY = "doorprize_admin_pin";
+const ADMIN_TOKEN_STORAGE_KEY = "doorprize_admin_token";
 const SESSION_STORAGE_KEY = "doorprize_session_state";
 let session = []; // [{ prize, winner }]
 let phase = "idle"; // idle -> ready (list shown) -> drawing -> paused
@@ -45,7 +45,7 @@ let soundEnabled = true;
 let soundVolume = 1.0;
 let stageMode = false;
 let latestWinnerIndex = -1;
-let adminPin = "";
+let adminToken = "";
 let pinRequired = false;
 let currentRatioMode = "auto";
 let remainingParticipants = null;
@@ -474,16 +474,16 @@ function hidePinModal() {
 
 async function apiFetch(url, options = {}) {
   const headers = new Headers(options.headers || {});
-  if (adminPin) {
-    headers.set("x-admin-pin", adminPin);
+  if (adminToken) {
+    headers.set("x-admin-token", adminToken);
   }
   const res = await fetch(url, { ...options, headers });
   if (res.status === 401) {
-    adminPin = "";
+    adminToken = "";
     try {
-      sessionStorage.removeItem(ADMIN_PIN_STORAGE_KEY);
+      sessionStorage.removeItem(ADMIN_TOKEN_STORAGE_KEY);
     } catch (_) {}
-    showPinModal("PIN diperlukan atau sesi PIN berakhir. Silakan masukkan PIN.");
+    showPinModal("PIN diperlukan atau sesi berakhir. Silakan masukkan PIN.");
   }
   return res;
 }
@@ -494,11 +494,25 @@ async function verifyPinAndUnlock(pinCandidate) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ pin: pinCandidate }),
   });
-  if (!res.ok) return false;
-  adminPin = pinCandidate;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    return { ok: false, error: data.error || "PIN salah. Silakan coba lagi." };
+  }
+  adminToken = data.token || "";
   try {
-    sessionStorage.setItem(ADMIN_PIN_STORAGE_KEY, adminPin);
+    if (adminToken) sessionStorage.setItem(ADMIN_TOKEN_STORAGE_KEY, adminToken);
   } catch (_) {}
+  hidePinModal();
+  return { ok: true };
+}
+
+async function verifyExistingToken(tokenCandidate) {
+  const res = await fetch("/api/auth/verify", {
+    method: "POST",
+    headers: { "x-admin-token": tokenCandidate },
+  });
+  if (!res.ok) return false;
+  adminToken = tokenCandidate;
   hidePinModal();
   return true;
 }
@@ -517,11 +531,11 @@ async function checkAuthStatus() {
       fetchParticipantCount();
       return;
     }
-    let savedPin = "";
+    let savedToken = "";
     try {
-      savedPin = sessionStorage.getItem(ADMIN_PIN_STORAGE_KEY) || "";
+      savedToken = sessionStorage.getItem(ADMIN_TOKEN_STORAGE_KEY) || "";
     } catch (_) {}
-    if (savedPin && (await verifyPinAndUnlock(savedPin))) {
+    if (savedToken && (await verifyExistingToken(savedToken))) {
       fetchParticipantCount();
       return;
     }
@@ -1422,11 +1436,11 @@ if (pinFormEl) {
       pinSubmitBtn.textContent = "Memeriksa...";
     }
     try {
-      const ok = await verifyPinAndUnlock(candidate);
-      if (ok) {
+      const result = await verifyPinAndUnlock(candidate);
+      if (result.ok) {
         fetchParticipantCount();
       } else {
-        showPinModal("PIN salah. Silakan coba lagi.");
+        showPinModal(result.error);
       }
     } catch (_) {
       showPinModal("Gagal memverifikasi PIN. Periksa koneksi server.");

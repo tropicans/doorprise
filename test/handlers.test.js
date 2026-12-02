@@ -273,9 +273,11 @@ describe("lib/handlers.js", () => {
     beforeEach(() => {
       prevPin = process.env.ADMIN_PIN;
       process.env.ADMIN_PIN = "2026";
+      auth._resetRateLimitsForTest();
     });
 
     afterEach(() => {
+      auth._resetRateLimitsForTest();
       if (prevPin === undefined) delete process.env.ADMIN_PIN;
       else process.env.ADMIN_PIN = prevPin;
     });
@@ -291,27 +293,32 @@ describe("lib/handlers.js", () => {
       assert.equal(res2.statusCode, 401);
     });
 
-    it("allows requests when x-admin-pin matches ADMIN_PIN", async () => {
+    it("allows requests when x-admin-pin or HMAC x-admin-token is valid", async () => {
       const res = createMockRes();
       await handlers.participantsCount({ method: "GET", headers: { "x-admin-pin": "2026" } }, res);
       assert.equal(res.statusCode, 200);
       assert.deepEqual(res.body, { count: 2 });
-    });
-
-    it("authStatus and authVerify validate PIN cleanly", () => {
-      const statusRes = createMockRes();
-      auth.authStatus({ method: "GET" }, statusRes);
-      assert.equal(statusRes.statusCode, 200);
-      assert.deepEqual(statusRes.body, { pinRequired: true });
-
-      const badRes = createMockRes();
-      auth.authVerify({ method: "POST", body: { pin: "0000" } }, badRes);
-      assert.equal(badRes.statusCode, 401);
 
       const okRes = createMockRes();
-      auth.authVerify({ method: "POST", body: { pin: "2026" } }, okRes);
+      auth.authVerify({ method: "POST", headers: {}, body: { pin: "2026" } }, okRes);
       assert.equal(okRes.statusCode, 200);
-      assert.deepEqual(okRes.body, { ok: true, pinRequired: true });
+      assert.equal(typeof okRes.body.token, "string");
+
+      const tokenRes = createMockRes();
+      await handlers.participantsCount({ method: "GET", headers: { "x-admin-token": okRes.body.token } }, tokenRes);
+      assert.equal(tokenRes.statusCode, 200);
+    });
+
+    it("rate limits /api/auth/verify after 5 failed attempts from same IP", () => {
+      for (let i = 0; i < 5; i++) {
+        const badRes = createMockRes();
+        auth.authVerify({ method: "POST", headers: { "x-forwarded-for": "10.0.0.5" }, body: { pin: "0000" } }, badRes);
+        assert.equal(badRes.statusCode, 401);
+      }
+      const lockedRes = createMockRes();
+      auth.authVerify({ method: "POST", headers: { "x-forwarded-for": "10.0.0.5" }, body: { pin: "2026" } }, lockedRes);
+      assert.equal(lockedRes.statusCode, 429);
+      assert.equal(typeof lockedRes.body.retryAfterSeconds, "number");
     });
   });
 

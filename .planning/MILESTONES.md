@@ -1,5 +1,16 @@
 # Milestones
 
+## v1.4 Security Hardening (Shipped: 2026-12-02)
+
+**Phases completed:** 2 phases (Phases 10–11), 2 plans
+
+**Key accomplishments:**
+
+- Patched Critical (`proxy-addr`) and High (`body-parser`) dependency advisories via `npm audit fix`, switched draw/shuffle RNG to `crypto.randomInt()`, bounded API inputs (`<= 200` chars) & JSON body (`16kb`), and sanitized HTTP 500 responses.
+- Added per-IP brute-force rate limiting on `POST /api/auth/verify`, replaced plaintext PIN storage in browser with 12h HMAC-signed session tokens, and configured strict HTTP Security Headers + disabled `X-Powered-By` in `server.js` and `vercel.json`.
+
+---
+
 ## v1.3 Live Event Usability & Stage Clarity (Shipped: 2026-12-02)
 
 **Phases completed:** 2 phases (Phases 8–9), 2 plans

@@ -16,6 +16,13 @@ const statusEl = document.getElementById("status");
 const statusBadgeEl = document.getElementById("status-badge");
 const emptyStateEl = document.getElementById("empty-state");
 const columnsWrapEl = document.getElementById("columns-wrap");
+const vipStageEl = document.getElementById("vip-stage");
+const vipCounterEl = document.getElementById("vip-counter");
+const vipPrizeNameEl = document.getElementById("vip-prize-name");
+const vipWinnerBoxEl = document.getElementById("vip-winner-box");
+const vipWinnerTextEl = document.getElementById("vip-winner-text");
+const vipWinnerLockBadgeEl = document.getElementById("vip-winner-lock-badge");
+const vipRedrawBtn = document.getElementById("vip-redraw-btn");
 const confettiCanvas = document.getElementById("confetti-canvas");
 const confirmModalEl = document.getElementById("confirm-modal");
 const confirmTitleEl = document.getElementById("confirm-title");
@@ -50,7 +57,8 @@ let pinRequired = false;
 let currentRatioMode = "auto";
 let remainingParticipants = null;
 let drawMode = "auto"; // "auto" | "vip"
-let vipState = "idle"; // "idle" | "ready" | "spinning" | "stopping"
+let sessionMode = null; // "auto" | "vip" | null
+let vipState = "idle"; // "idle" | "ready" | "spinning" | "stopping" | "revealed"
 let vipActiveIndex = -1;
 let vipSpinTimer = null;
 let decoyPoolCache = ["Peserta Undian", "Kandidat", "Pemenang", "Doorprize"];
@@ -307,9 +315,69 @@ function triggerConfetti() {
 // ---------------------------------------------------------------------------
 // Render Dual-Pane Rows
 // ---------------------------------------------------------------------------
+function renderVipStage() {
+  if (!vipStageEl) return false;
+  const shouldShowVip =
+    drawMode === "vip" &&
+    session.length > 0 &&
+    vipActiveIndex >= 0 &&
+    vipActiveIndex < session.length;
+
+  if (!shouldShowVip) {
+    vipStageEl.hidden = true;
+    return false;
+  }
+
+  const currentItem = session[vipActiveIndex];
+  const isSpinningNow = vipState === "spinning" || vipState === "stopping";
+  const isRevealed = Boolean(currentItem.winner) && !isSpinningNow;
+
+  if (emptyStateEl) emptyStateEl.hidden = true;
+  if (columnsWrapEl) columnsWrapEl.hidden = true;
+  vipStageEl.hidden = false;
+
+  if (vipCounterEl) {
+    vipCounterEl.textContent = `${vipActiveIndex + 1} / ${session.length}`;
+  }
+  if (vipPrizeNameEl) {
+    vipPrizeNameEl.textContent = currentItem.prize;
+  }
+  if (vipWinnerTextEl && !isSpinningNow) {
+    vipWinnerTextEl.classList.remove("spinning");
+    if (currentItem.winner) {
+      vipWinnerTextEl.textContent = currentItem.winner;
+      vipWinnerTextEl.classList.remove("is-pending");
+    } else {
+      vipWinnerTextEl.textContent = "?????";
+      vipWinnerTextEl.classList.add("is-pending");
+    }
+  }
+  if (vipWinnerBoxEl) {
+    vipWinnerBoxEl.classList.toggle("is-spinning", isSpinningNow);
+    vipWinnerBoxEl.classList.toggle("is-revealed", isRevealed);
+  }
+  if (vipWinnerLockBadgeEl) {
+    vipWinnerLockBadgeEl.hidden = !isRevealed;
+  }
+  if (vipRedrawBtn) {
+    vipRedrawBtn.hidden = !isRevealed;
+    vipRedrawBtn.setAttribute(
+      "aria-label",
+      currentItem.winner
+        ? `Undi Ulang ${currentItem.prize} (gugurkan ${currentItem.winner})`
+        : "Undi Ulang hadiah VIP ini"
+    );
+  }
+  return true;
+}
+
 function renderRows(activeIndex) {
   prizeBodyLeft.innerHTML = "";
   prizeBodyRight.innerHTML = "";
+
+  if (renderVipStage()) {
+    return;
+  }
 
   const isEmpty = session.length === 0;
   if (emptyStateEl) emptyStateEl.hidden = !isEmpty;
@@ -621,6 +689,7 @@ function saveSessionState() {
         session,
         phase,
         drawMode,
+        sessionMode,
         remainingParticipants,
       })
     );
@@ -672,6 +741,12 @@ function restoreSessionState() {
     winner: item && item.winner ? String(item.winner) : null,
   }));
   drawMode = saved.drawMode === "vip" ? "vip" : "auto";
+  sessionMode =
+    saved.sessionMode === "vip"
+      ? "vip"
+      : saved.sessionMode === "auto"
+      ? "auto"
+      : drawMode;
   if (typeof saved.remainingParticipants === "number") {
     updateParticipantCount(saved.remainingParticipants);
   }
@@ -681,10 +756,11 @@ function restoreSessionState() {
     if (undrawnCount === 0) {
       phase = "idle";
       vipState = "idle";
-      renderRows(-1);
+      vipActiveIndex = session.length - 1;
+      renderRows(vipActiveIndex);
       setStartButton("Sesi Baru", "btn-primary");
       setStatus(
-        `Sesi selesai (${session.length} doorprize telah diundi). Klik "Sesi Baru" untuk memulai ulang.`,
+        `Sesi selesai (${session.length} doorprize VIP telah diundi). Klik "Sesi Baru" untuk memulai ulang.`,
         "complete"
       );
     } else {
@@ -736,13 +812,27 @@ async function redrawRow(index) {
   if (modeBtn) modeBtn.disabled = true;
   if (resetBtn) resetBtn.disabled = true;
 
-  const row = document.querySelector(`tr[data-index="${index}"]`);
+  const isVipStageActive = drawMode === "vip" && vipActiveIndex === index;
+  const row = isVipStageActive ? null : document.querySelector(`tr[data-index="${index}"]`);
   const winnerTd = row ? row.querySelector(".winner-name") : null;
   const existingBtn = winnerTd ? winnerTd.querySelector(".redraw-btn") : null;
   if (existingBtn) existingBtn.remove();
-  const winnerTextEl = winnerTd ? winnerTd.querySelector(".winner-text") || winnerTd : null;
+  const winnerTextEl = isVipStageActive
+    ? vipWinnerTextEl
+    : winnerTd
+    ? winnerTd.querySelector(".winner-text") || winnerTd
+    : null;
   if (winnerTd) winnerTd.classList.add("spinning");
-  setStatus(`Mengundi ulang: ${item.prize} ...`);
+  if (isVipStageActive) {
+    if (vipRedrawBtn) vipRedrawBtn.hidden = true;
+    if (vipWinnerLockBadgeEl) vipWinnerLockBadgeEl.hidden = true;
+    if (vipWinnerBoxEl) {
+      vipWinnerBoxEl.classList.remove("is-revealed");
+      vipWinnerBoxEl.classList.add("is-spinning");
+    }
+    if (vipWinnerTextEl) vipWinnerTextEl.classList.add("spinning");
+  }
+  setStatus(`Mengundi ulang: ${item.prize} ...`, "drawing");
 
   try {
     const res = await apiFetch("/api/redraw", {
@@ -769,20 +859,38 @@ async function redrawRow(index) {
     latestWinnerIndex = index;
     saveSessionState();
 
-    if (drawMode === "vip" && phase === "ready") {
-      prepareVipReadyState();
+    if (isVipStageActive) {
+      renderRows(index);
+      const hasMore = getNextUndrawnIndex() !== -1;
+      if (hasMore) {
+        vipState = "revealed";
+        phase = "ready";
+        setStartButton("Hadiah VIP Berikutnya", "btn-primary");
+        setStatus(
+          `Pemenang "${item.prize}" diganti menjadi ${data.winner}. Klik "Hadiah VIP Berikutnya" atau tekan Spasi.`,
+          "ready"
+        );
+      } else {
+        vipState = "idle";
+        phase = "idle";
+        setStartButton("Sesi Baru", "btn-primary");
+        setStatus(`Pemenang "${item.prize}" diganti menjadi ${data.winner}.`, "complete");
+      }
     } else {
       renderRows(-1);
-      setStatus(`Pemenang "${item.prize}" diganti menjadi ${data.winner}.`);
+      setStatus(`Pemenang "${item.prize}" diganti menjadi ${data.winner}.`, "ready");
     }
 
     playTada();
-    const wonRow = document.querySelector(`tr[data-index="${index}"]`);
-    if (wonRow) wonRow.classList.add("won-burst");
+    if (!isVipStageActive) {
+      const wonRow = document.querySelector(`tr[data-index="${index}"]`);
+      if (wonRow) wonRow.classList.add("won-burst");
+    }
   } catch (err) {
     if (winnerTd) winnerTd.classList.remove("spinning");
-    renderRows(drawMode === "vip" && phase === "ready" ? vipActiveIndex : -1);
-    setStatus(`Error undi ulang: ${err.message}`);
+    if (isVipStageActive && vipWinnerTextEl) vipWinnerTextEl.classList.remove("spinning");
+    renderRows(drawMode === "vip" ? vipActiveIndex : -1);
+    setStatus(`Error undi ulang: ${err.message}`, "error");
   } finally {
     startBtn.disabled = phase === "paused";
     if (resetBtn) resetBtn.disabled = false;
@@ -880,18 +988,22 @@ function startVipSpin() {
     "drawing"
   );
 
-  const row = document.querySelector(`tr[data-index="${vipActiveIndex}"]`);
-  const winnerTd = row ? row.querySelector(".winner-name") : null;
-  if (winnerTd) {
-    winnerTd.classList.remove("is-pending");
-    winnerTd.classList.add("spinning");
+  if (vipWinnerBoxEl) {
+    vipWinnerBoxEl.classList.remove("is-revealed");
+    vipWinnerBoxEl.classList.add("is-spinning");
+  }
+  if (vipWinnerLockBadgeEl) vipWinnerLockBadgeEl.hidden = true;
+  if (vipRedrawBtn) vipRedrawBtn.hidden = true;
+  if (vipWinnerTextEl) {
+    vipWinnerTextEl.classList.remove("is-pending");
+    vipWinnerTextEl.classList.add("spinning");
   }
 
   let tickIndex = 0;
   function spinTick() {
     if (vipState !== "spinning" && vipState !== "stopping") return;
-    if (winnerTd) {
-      winnerTd.textContent = decoyPoolCache[tickIndex % decoyPoolCache.length];
+    if (vipWinnerTextEl) {
+      vipWinnerTextEl.textContent = decoyPoolCache[tickIndex % decoyPoolCache.length];
     }
     playTick();
     tickIndex += 1;
@@ -909,8 +1021,6 @@ async function stopVipSpin() {
   setStatus("Menghentikan putaran dan mencatat pemenang...", "loading");
 
   const idx = vipActiveIndex;
-  const row = document.querySelector(`tr[data-index="${idx}"]`);
-  const winnerTd = row ? row.querySelector(".winner-name") : null;
 
   try {
     const drawRes = await apiFetch("/api/draw", {
@@ -934,35 +1044,57 @@ async function stopVipSpin() {
       updateParticipantCount(drawData.remaining);
     }
 
-    await animateReveal(winnerTd, drawData.decoys, drawData.winner);
+    await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner);
 
     session[idx].winner = drawData.winner;
     latestWinnerIndex = idx;
-    saveSessionState();
-    renderRows(idx + 1);
 
-    playTada();
-    const wonRow = document.querySelector(`tr[data-index="${idx}"]`);
-    if (wonRow) {
-      wonRow.classList.add("won-burst");
+    const hasMore = getNextUndrawnIndex() !== -1;
+    if (hasMore) {
+      vipState = "revealed";
+      phase = "ready";
+      renderRows(idx);
+      setStartButton("Hadiah VIP Berikutnya", "btn-primary");
+      setStatus(
+        'Pemenang VIP terpilih! Klik "Hadiah VIP Berikutnya" atau tekan Spasi untuk hadiah selanjutnya.',
+        "ready"
+      );
+    } else {
+      vipState = "idle";
+      phase = "idle";
+      renderRows(idx);
+      setStartButton("Sesi Baru", "btn-primary");
+      setStatus(
+        `Sesi selesai. Semua ${session.length} doorprize VIP telah sukses diundi.`,
+        "complete"
+      );
+      playCelebration();
     }
 
+    saveSessionState();
+    playTada();
+    triggerConfetti();
+
     startBtn.disabled = false;
-    prepareVipReadyState();
+    updateModeButtonUI();
+    updateResetButtonUI();
   } catch (err) {
     if (vipSpinTimer) {
       clearTimeout(vipSpinTimer);
       vipSpinTimer = null;
     }
-    if (winnerTd) {
-      winnerTd.classList.remove("spinning");
-      winnerTd.classList.add("is-pending");
+    if (vipWinnerBoxEl) vipWinnerBoxEl.classList.remove("is-spinning");
+    if (vipWinnerTextEl) {
+      vipWinnerTextEl.classList.remove("spinning");
+      vipWinnerTextEl.classList.add("is-pending");
+      vipWinnerTextEl.textContent = "?????";
     }
     vipState = "ready";
     phase = "ready";
     startBtn.disabled = false;
     setStartButton("Mulai Putar", "btn-primary");
     updateModeButtonUI();
+    updateResetButtonUI();
     setStatus("Error: " + err.message + '. Tekan "Mulai Putar" untuk mengulang.', "error");
   }
 }
@@ -979,6 +1111,8 @@ startBtn.addEventListener("click", async () => {
       startVipSpin();
     } else if (vipState === "spinning") {
       await stopVipSpin();
+    } else if (vipState === "revealed") {
+      prepareVipReadyState();
     }
   } else if (drawMode === "auto" && (phase === "ready" || phase === "paused")) {
     await runDraws();
@@ -987,10 +1121,16 @@ startBtn.addEventListener("click", async () => {
 
 async function loadPrizeList() {
   startBtn.disabled = true;
-  setStatus("Mengambil daftar doorprize dari sheet PUTAR...", "loading");
+  setStatus(
+    drawMode === "vip"
+      ? "Mengambil daftar hadiah VIP dari sheet PUTAR..."
+      : "Mengambil daftar doorprize dari sheet PUTAR...",
+    "loading"
+  );
 
   try {
-    const res = await apiFetch("/api/session/start");
+    const endpoint = drawMode === "vip" ? "/api/session/start?mode=vip" : "/api/session/start";
+    const res = await apiFetch(endpoint);
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Gagal memulai sesi");
 
@@ -1002,6 +1142,7 @@ async function loadPrizeList() {
       prizeRow: item.row ?? null,
       winner: null,
     }));
+    sessionMode = data.mode === "vip" ? "vip" : drawMode;
     latestWinnerIndex = -1;
     fetchParticipantCount();
 
@@ -1010,6 +1151,7 @@ async function loadPrizeList() {
       const emptyDescEl = document.getElementById("empty-desc");
       if (emptyTitleEl) emptyTitleEl.textContent = "Belum ada doorprize tersedia";
       if (emptyDescEl) emptyDescEl.textContent = "Periksa sheet PUTAR lalu tekan Muat Ulang untuk memuat daftar hadiah.";
+      vipActiveIndex = -1;
       renderRows(-1);
       phase = "idle";
       vipState = "idle";
@@ -1024,6 +1166,7 @@ async function loadPrizeList() {
       prepareVipReadyState();
       saveSessionState();
     } else {
+      vipActiveIndex = -1;
       renderRows(-1);
       phase = "ready";
       vipState = "idle";
@@ -1034,7 +1177,23 @@ async function loadPrizeList() {
       updateResetButtonUI();
     }
   } catch (err) {
+    session = [];
+    sessionMode = null;
+    phase = "idle";
+    vipState = "idle";
+    vipActiveIndex = -1;
+    const emptyTitleEl = document.getElementById("empty-title");
+    const emptyDescEl = document.getElementById("empty-desc");
+    if (emptyTitleEl) {
+      emptyTitleEl.textContent =
+        drawMode === "vip" ? "Belum ada hadiah VIP tersedia" : "Belum ada doorprize tersedia";
+    }
+    if (emptyDescEl) emptyDescEl.textContent = err.message;
+    renderRows(-1);
+    setStartButton("Muat Ulang", "btn-primary");
     setStatus(`Error: ${err.message}`, "error");
+    updateModeButtonUI();
+    updateResetButtonUI();
   } finally {
     startBtn.disabled = false;
   }
@@ -1206,8 +1365,17 @@ function animateReveal(cell, decoys, finalName) {
 // ---------------------------------------------------------------------------
 // Controls & Presenter Keyboard Shortcuts
 // ---------------------------------------------------------------------------
+if (vipRedrawBtn) {
+  vipRedrawBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (vipActiveIndex >= 0) {
+      redrawRow(vipActiveIndex);
+    }
+  });
+}
+
 if (modeBtn) {
-  modeBtn.addEventListener("click", () => {
+  modeBtn.addEventListener("click", async () => {
     if (
       phase === "drawing" ||
       vipState === "spinning" ||
@@ -1216,16 +1384,21 @@ if (modeBtn) {
       return;
     }
     drawMode = drawMode === "auto" ? "vip" : "auto";
+    isPaused = false;
+    if (pauseBtn) pauseBtn.hidden = true;
+    updateModeButtonUI();
 
-    if (phase === "paused") {
-      isPaused = false;
-      pauseBtn.hidden = true;
-      prepareVipReadyState();
-    } else if (phase === "ready") {
+    if (sessionMode !== drawMode && (session.length > 0 || phase !== "idle")) {
+      await loadPrizeList();
+      return;
+    }
+
+    if (phase === "ready") {
       if (drawMode === "vip") {
         prepareVipReadyState();
       } else {
         vipState = "idle";
+        vipActiveIndex = -1;
         renderRows(-1);
         setStartButton("Mulai Undian", "btn-primary");
         setStatus(
@@ -1264,6 +1437,7 @@ if (resetBtn) {
     }
     clearSessionState();
     session = [];
+    sessionMode = null;
     phase = "idle";
     vipState = "idle";
     isPaused = false;
@@ -1394,9 +1568,13 @@ document.addEventListener("keydown", (e) => {
   if (isPresenterTrigger) {
     e.preventDefault();
     if (drawMode === "vip") {
-      if (vipState === "spinning" && !startBtn.disabled) {
-        startBtn.click();
-      } else if ((phase === "idle" || vipState === "ready") && !startBtn.disabled) {
+      if (
+        (phase === "idle" ||
+          vipState === "ready" ||
+          vipState === "spinning" ||
+          vipState === "revealed") &&
+        !startBtn.disabled
+      ) {
         startBtn.click();
       }
     } else {

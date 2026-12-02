@@ -30,6 +30,26 @@
         <p id="empty-desc" class="empty-desc">Klik "Muat Daftar Hadiah" atau tekan Spasi untuk memuat daftar hadiah dari sheet PUTAR.</p>
       </div>
 
+      <div id="vip-stage" class="vip-stage" hidden>
+        <div class="vip-header">
+          <span class="vip-badge">VIP</span>
+          <span id="vip-counter" class="vip-counter">1 / 1</span>
+        </div>
+        <h2 id="vip-prize-name" class="vip-prize-title">-</h2>
+        <div id="vip-winner-box" class="vip-winner-box">
+          <span id="vip-winner-lock-badge" class="vip-winner-lock-badge" hidden>PEMENANG TERPILIH</span>
+          <div id="vip-winner-text" class="vip-winner-text is-pending">?????</div>
+          <button
+            id="vip-redraw-btn"
+            type="button"
+            class="redraw-btn vip-redraw-btn"
+            title="Undi Ulang (gugurkan pemenang lama &amp; undi pengganti)"
+            aria-label="Undi Ulang hadiah VIP ini"
+            hidden
+          >↻</button>
+        </div>
+      </div>
+
       <div id="columns-wrap" class="columns-wrap">
         <!-- Left Pane (Prizes 1-5) -->
         <div class="pane left-pane">

@@ -638,7 +638,7 @@ function updateResetButtonUI() {
   const isBusy = phase === "drawing" || vipState === "spinning" || vipState === "stopping";
   const hasActiveOrCompletedSession =
     session.length > 0 && (phase !== "idle" || session.some((s) => s.winner));
-  resetBtn.style.display = !isBusy && hasActiveOrCompletedSession ? "inline-flex" : "none";
+  resetBtn.hidden = !(!isBusy && hasActiveOrCompletedSession);
 }
 
 function restoreSessionState() {
@@ -1059,7 +1059,7 @@ function togglePause() {
 
 async function runDraws() {
   startBtn.disabled = true;
-  pauseBtn.style.display = "inline-flex";
+  pauseBtn.hidden = false;
   pauseBtn.textContent = "Jeda";
   pauseBtn.className = "btn btn-outline";
   isPaused = false;
@@ -1170,7 +1170,7 @@ async function runDraws() {
     setStartButton("Ulangi Undian", "btn-primary");
   } finally {
     startBtn.disabled = false;
-    pauseBtn.style.display = "none";
+    pauseBtn.hidden = true;
     isPaused = false;
     updateModeButtonUI();
     updateResetButtonUI();
@@ -1219,7 +1219,7 @@ if (modeBtn) {
 
     if (phase === "paused") {
       isPaused = false;
-      pauseBtn.style.display = "none";
+      pauseBtn.hidden = true;
       prepareVipReadyState();
     } else if (phase === "ready") {
       if (drawMode === "vip") {
@@ -1269,7 +1269,7 @@ if (resetBtn) {
     isPaused = false;
     vipActiveIndex = -1;
     latestWinnerIndex = -1;
-    if (pauseBtn) pauseBtn.style.display = "none";
+    if (pauseBtn) pauseBtn.hidden = true;
     const emptyTitleEl = document.getElementById("empty-title");
     const emptyDescEl = document.getElementById("empty-desc");
     if (emptyTitleEl) emptyTitleEl.textContent = "Belum ada sesi aktif";

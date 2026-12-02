@@ -50,21 +50,26 @@ let audioCtx = null;
 let masterGain = null;
 let compressor = null;
 
+const MASTER_GAIN_MAX = 1.8;
+
 function getAudioContext() {
   if (!audioCtx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
-      // Gentle compressor to avoid harsh clipping without audible pumping
+      // Peak limiter to prevent harsh clipping while preserving loud stage headroom
       compressor = audioCtx.createDynamicsCompressor();
-      compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
-      compressor.knee.setValueAtTime(24, audioCtx.currentTime);
-      compressor.ratio.setValueAtTime(4, audioCtx.currentTime);
-      compressor.attack.setValueAtTime(0.01, audioCtx.currentTime);
-      compressor.release.setValueAtTime(0.2, audioCtx.currentTime);
+      compressor.threshold.setValueAtTime(-4, audioCtx.currentTime);
+      compressor.knee.setValueAtTime(12, audioCtx.currentTime);
+      compressor.ratio.setValueAtTime(8, audioCtx.currentTime);
+      compressor.attack.setValueAtTime(0.003, audioCtx.currentTime);
+      compressor.release.setValueAtTime(0.15, audioCtx.currentTime);
 
       masterGain = audioCtx.createGain();
-      masterGain.gain.setValueAtTime(soundEnabled ? soundVolume : 0, audioCtx.currentTime);
+      masterGain.gain.setValueAtTime(
+        soundEnabled ? soundVolume * MASTER_GAIN_MAX : 0,
+        audioCtx.currentTime
+      );
 
       masterGain.connect(compressor);
       compressor.connect(audioCtx.destination);
@@ -86,7 +91,11 @@ function applyAudioSettings() {
     volumeSlider.disabled = !soundEnabled;
   }
   if (masterGain && audioCtx) {
-    masterGain.gain.setTargetAtTime(soundEnabled ? soundVolume : 0, audioCtx.currentTime, 0.015);
+    masterGain.gain.setTargetAtTime(
+      soundEnabled ? soundVolume * MASTER_GAIN_MAX : 0,
+      audioCtx.currentTime,
+      0.015
+    );
   }
 }
 
@@ -118,7 +127,7 @@ function playTick() {
     const gain = ctx.createGain();
     osc.type = "sine";
     osc.frequency.setValueAtTime(520 + Math.random() * 120, ctx.currentTime);
-    gain.gain.setValueAtTime(0.24, ctx.currentTime);
+    gain.gain.setValueAtTime(0.38, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
     osc.connect(gain);
     gain.connect(dest);
@@ -141,7 +150,7 @@ function playTada() {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(freq, now + i * 0.06);
       gain.gain.setValueAtTime(0, now + i * 0.06);
-      gain.gain.linearRampToValueAtTime(0.35, now + i * 0.06 + 0.02);
+      gain.gain.linearRampToValueAtTime(0.45, now + i * 0.06 + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.42);
       osc.connect(gain);
       gain.connect(dest);
@@ -171,15 +180,15 @@ function playCelebration() {
       bassOsc.type = "sine";
       bassOsc.frequency.setValueAtTime(c.bass, now + c.delay);
       bassGain.gain.setValueAtTime(0.001, now + c.delay);
-      bassGain.gain.linearRampToValueAtTime(0.18, now + c.delay + 0.025);
+      bassGain.gain.linearRampToValueAtTime(0.32, now + c.delay + 0.025);
       bassGain.gain.exponentialRampToValueAtTime(0.001, now + c.delay + c.dur);
       bassOsc.connect(bassGain);
       bassGain.connect(dest);
       bassOsc.start(now + c.delay);
       bassOsc.stop(now + c.delay + c.dur + 0.05);
 
-      // Triangle fanfare harmony with balanced per-voice gain to prevent compressor pumping
-      const voiceGainPeak = 0.14 / Math.sqrt(c.freqs.length / 3);
+      // Triangle fanfare harmony with loud stage presence and clean peak limiting
+      const voiceGainPeak = 0.26 / Math.sqrt(c.freqs.length / 3);
       c.freqs.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();

@@ -318,6 +318,55 @@ button:disabled,
   right: 14px;
 }
 
+.vip-input-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.vip-custom-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-structural);
+  background-color: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.vip-custom-input::placeholder {
+  color: var(--text-muted);
+}
+
+.vip-custom-input:focus {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 1px;
+  border-color: var(--accent-primary);
+}
+
+.btn-vip-add {
+  min-height: 44px;
+  padding: 10px 18px;
+  background-color: var(--surface-subtle);
+  color: var(--accent-primary);
+  border: 1px solid var(--accent-primary);
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.btn-vip-add:hover:not(:disabled) {
+  background-color: #242118;
+  color: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
 @media (max-width: 760px) {
   .vip-winner-box {
     padding: 20px 16px;
@@ -326,6 +375,16 @@ button:disabled,
   .vip-redraw-btn {
     position: static;
     margin-top: 6px;
+  }
+}
+
+@media (max-width: 600px) {
+  .vip-input-row {
+    flex-direction: column;
+  }
+
+  .btn-vip-add {
+    width: 100%;
   }
 }
 
@@ -912,7 +971,8 @@ button:disabled,
 }
 
 .stage[data-stage-mode="true"] .redraw-btn,
-.stage[data-stage-mode="true"] #vip-redraw-btn {
+.stage[data-stage-mode="true"] #vip-redraw-btn,
+.stage[data-stage-mode="true"] #vip-input-row {
   display: none;
 }
 

@@ -23,6 +23,9 @@ const vipWinnerBoxEl = document.getElementById("vip-winner-box");
 const vipWinnerTextEl = document.getElementById("vip-winner-text");
 const vipWinnerLockBadgeEl = document.getElementById("vip-winner-lock-badge");
 const vipRedrawBtn = document.getElementById("vip-redraw-btn");
+const vipInputRowEl = document.getElementById("vip-input-row");
+const vipCustomInputEl = document.getElementById("vip-custom-input");
+const vipCustomBtn = document.getElementById("vip-custom-btn");
 const confettiCanvas = document.getElementById("confetti-canvas");
 const confirmModalEl = document.getElementById("confirm-modal");
 const confirmTitleEl = document.getElementById("confirm-title");
@@ -317,24 +320,41 @@ function triggerConfetti() {
 // ---------------------------------------------------------------------------
 function renderVipStage() {
   if (!vipStageEl) return false;
-  const shouldShowVip =
-    drawMode === "vip" &&
+  const isVipMode = drawMode === "vip";
+  const hasActiveSlot =
     session.length > 0 &&
     vipActiveIndex >= 0 &&
     vipActiveIndex < session.length;
 
-  if (!shouldShowVip) {
+  if (!isVipMode || (session.length > 0 && !hasActiveSlot)) {
     vipStageEl.hidden = true;
     return false;
+  }
+
+  if (emptyStateEl) emptyStateEl.hidden = true;
+  if (columnsWrapEl) columnsWrapEl.hidden = true;
+  vipStageEl.hidden = false;
+
+  if (session.length === 0) {
+    if (vipCounterEl) vipCounterEl.textContent = "0 / 0";
+    if (vipPrizeNameEl) vipPrizeNameEl.textContent = "Hadiah VIP (Isi On-the-Spot)";
+    if (vipWinnerTextEl) {
+      vipWinnerTextEl.classList.remove("spinning");
+      vipWinnerTextEl.textContent = "?????";
+      vipWinnerTextEl.classList.add("is-pending");
+    }
+    if (vipWinnerBoxEl) {
+      vipWinnerBoxEl.classList.remove("is-spinning", "is-revealed");
+    }
+    if (vipWinnerLockBadgeEl) vipWinnerLockBadgeEl.hidden = true;
+    if (vipRedrawBtn) vipRedrawBtn.hidden = true;
+    if (vipInputRowEl) vipInputRowEl.hidden = false;
+    return true;
   }
 
   const currentItem = session[vipActiveIndex];
   const isSpinningNow = vipState === "spinning" || vipState === "stopping";
   const isRevealed = Boolean(currentItem.winner) && !isSpinningNow;
-
-  if (emptyStateEl) emptyStateEl.hidden = true;
-  if (columnsWrapEl) columnsWrapEl.hidden = true;
-  vipStageEl.hidden = false;
 
   if (vipCounterEl) {
     vipCounterEl.textContent = `${vipActiveIndex + 1} / ${session.length}`;
@@ -367,6 +387,9 @@ function renderVipStage() {
         ? `Undi Ulang ${currentItem.prize} (gugurkan ${currentItem.winner})`
         : "Undi Ulang hadiah VIP ini"
     );
+  }
+  if (vipInputRowEl) {
+    vipInputRowEl.hidden = isSpinningNow;
   }
   return true;
 }
@@ -1150,29 +1173,33 @@ async function loadPrizeList() {
 
     if (session.length === 0) {
       const isVip = drawMode === "vip";
-      const emptyTitleEl = document.getElementById("empty-title");
-      const emptyDescEl = document.getElementById("empty-desc");
-      if (emptyTitleEl) {
-        emptyTitleEl.textContent = isVip
-          ? "Belum ada hadiah VIP tersedia"
-          : "Belum ada doorprize tersedia";
+      if (!isVip) {
+        const emptyTitleEl = document.getElementById("empty-title");
+        const emptyDescEl = document.getElementById("empty-desc");
+        if (emptyTitleEl) {
+          emptyTitleEl.textContent = "Belum ada doorprize tersedia";
+        }
+        if (emptyDescEl) {
+          emptyDescEl.textContent =
+            "Periksa sheet PUTAR lalu tekan Muat Ulang untuk memuat daftar hadiah.";
+        }
       }
-      if (emptyDescEl) {
-        emptyDescEl.textContent = isVip
-          ? "Periksa sheet VIP lalu tekan Muat Ulang untuk memuat daftar hadiah."
-          : "Periksa sheet PUTAR lalu tekan Muat Ulang untuk memuat daftar hadiah.";
-      }
-      vipActiveIndex = -1;
-      renderRows(-1);
       phase = "idle";
       vipState = "idle";
+      vipActiveIndex = -1;
+      renderRows(-1);
       setStartButton("Muat Ulang", "btn-primary");
       setStatus(
-        isVip ? "Belum ada hadiah VIP di sheet VIP." : "Belum ada doorprize di sheet PUTAR.",
+        isVip
+          ? "Sheet VIP kosong. Ketik nama hadiah di bawah untuk undian on-the-spot."
+          : "Belum ada doorprize di sheet PUTAR.",
         "idle"
       );
       updateModeButtonUI();
       updateResetButtonUI();
+      if (isVip && vipCustomInputEl && stageEl?.dataset.stageMode !== "true") {
+        vipCustomInputEl.focus();
+      }
       return;
     }
 
@@ -1402,7 +1429,7 @@ if (modeBtn) {
     if (pauseBtn) pauseBtn.hidden = true;
     updateModeButtonUI();
 
-    if (sessionMode !== drawMode && (session.length > 0 || phase !== "idle")) {
+    if (sessionMode !== drawMode && (drawMode === "vip" || session.length > 0 || phase !== "idle")) {
       await loadPrizeList();
       return;
     }
@@ -1559,10 +1586,73 @@ document.addEventListener("fullscreenchange", () => {
   resizeConfettiCanvas();
 });
 
+function submitVipCustomPrize() {
+  if (!vipCustomInputEl) return;
+  if (
+    phase === "drawing" ||
+    vipState === "spinning" ||
+    vipState === "stopping"
+  ) {
+    return;
+  }
+  const name = vipCustomInputEl.value.trim().slice(0, 200);
+  if (!name) return;
+
+  if (
+    vipState === "ready" &&
+    vipActiveIndex >= 0 &&
+    vipActiveIndex < session.length &&
+    !session[vipActiveIndex].winner
+  ) {
+    session[vipActiveIndex].prize = name;
+    session[vipActiveIndex].prizeRow = null;
+    renderRows(vipActiveIndex);
+    setStatus(
+      "Siap undi (" +
+        (vipActiveIndex + 1) +
+        "/" +
+        session.length +
+        "): " +
+        name +
+        ". Tekan Mulai Putar atau Spasi.",
+      "ready"
+    );
+    saveSessionState();
+  } else {
+    sessionMode = "vip";
+    session.push({ prize: name, prizeRow: null, winner: null });
+    prepareVipReadyState();
+    saveSessionState();
+  }
+
+  vipCustomInputEl.value = "";
+}
+
+if (vipCustomBtn) {
+  vipCustomBtn.addEventListener("click", submitVipCustomPrize);
+}
+
+if (vipCustomInputEl) {
+  vipCustomInputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      submitVipCustomPrize();
+    }
+  });
+}
+
 document.addEventListener("keydown", (e) => {
   if (pinModalEl && !pinModalEl.hidden) return;
   if (confirmModalEl && !confirmModalEl.hidden) return;
-  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  const activeTag = document.activeElement?.tagName;
+  if (
+    e.target.tagName === "INPUT" ||
+    e.target.tagName === "TEXTAREA" ||
+    activeTag === "INPUT" ||
+    activeTag === "TEXTAREA"
+  ) {
+    return;
+  }
 
   const isSpaceOrEnter = e.code === "Space" || e.code === "Enter";
   if (

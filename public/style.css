@@ -409,7 +409,7 @@ button:disabled,
 }
 
 .columns-wrap.is-single-col {
-  grid-template-columns: minmax(0, min(980px, 100%));
+  grid-template-columns: minmax(0, min(1140px, 100%));
   justify-content: center;
 }
 
@@ -418,11 +418,45 @@ button:disabled,
   border-bottom: 1px solid var(--border-structural);
   border-bottom-left-radius: var(--radius-stage);
   border-bottom-right-radius: var(--radius-stage);
-  padding-bottom: clamp(8px, 1.2cqh, 16px);
+  padding: clamp(12px, 1.8cqh, 24px) clamp(16px, 2.2cqw, 32px);
 }
 
 .columns-wrap.is-single-col .right-pane {
   display: none;
+}
+
+.columns-wrap.is-single-col .title-row {
+  padding-bottom: clamp(8px, 1.1cqh, 14px);
+  margin-bottom: clamp(6px, 0.9cqh, 12px);
+}
+
+.columns-wrap.is-single-col .title-row h2 {
+  font-size: clamp(0.95rem, 1.35cqw, 1.25rem);
+}
+
+.columns-wrap.is-single-col .prize-table {
+  flex: 0 0 auto;
+  border-spacing: 0 clamp(8px, 1.2cqh, 14px);
+}
+
+.columns-wrap.is-single-col .prize-table td {
+  padding: clamp(14px, 2cqh, 24px) clamp(18px, 2.2cqw, 30px);
+}
+
+.columns-wrap.is-single-col .prize-table td.prize-name {
+  font-size: clamp(1.25rem, 2.2cqw, 2.1rem);
+}
+
+.columns-wrap.is-single-col .prize-table td.winner-name {
+  font-size: clamp(1.35rem, 2.5cqw, 2.35rem);
+}
+
+.columns-wrap.is-single-col .winner-nik {
+  font-size: clamp(0.95rem, 1.3cqw, 1.25rem);
+}
+
+.columns-wrap.is-single-col .winner-identity {
+  gap: 4px;
 }
 
 .pane {

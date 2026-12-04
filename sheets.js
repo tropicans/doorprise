@@ -125,6 +125,19 @@ async function getVipPrizes() {
   return readPrizeColumn(VIP_SHEET_NAME, true);
 }
 
+async function getPrizeNomorDp(rowNumber, isVip = false) {
+  if (!Number.isInteger(rowNumber) || rowNumber < 2) return "";
+  const sheetName = isVip ? VIP_SHEET_NAME : PUTAR_SHEET_NAME;
+  const res = await withRetry(() =>
+    sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `${sheetName}!C${rowNumber}`,
+    })
+  );
+  const val = res.data.values?.[0]?.[0];
+  return typeof val === "string" ? val.trim() : String(val ?? "").trim();
+}
+
 async function markPutarPrizeDone(rowNumber, sheetName = PUTAR_SHEET_NAME) {
   await withRetry(() =>
     sheets.spreadsheets.values.update({
@@ -281,6 +294,7 @@ async function disqualifyWinnerInMenang(doorprizeName, winnerName) {
 module.exports = {
   getPutarPrizes,
   getVipPrizes,
+  getPrizeNomorDp,
   getDataParticipants,
   deleteDataRow,
   appendWinner,

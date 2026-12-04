@@ -7,12 +7,12 @@ const fullscreenBtn = document.getElementById("fullscreen-btn");
 const stageModeBtn = document.getElementById("stage-mode-btn");
 const openDisplayBtn = document.getElementById("open-display-btn");
 const modeBtn = document.getElementById("mode-btn");
+const vipRecapBtn = document.getElementById("vip-recap-btn");
 const resetBtn = document.getElementById("reset-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const soundBtn = document.getElementById("sound-btn");
 const volumeSlider = document.getElementById("volume-slider");
 const ratioBtn = document.getElementById("ratio-btn");
-const participantCountEl = document.getElementById("participant-count");
 const statusEl = document.getElementById("status");
 const statusBadgeEl = document.getElementById("status-badge");
 const emptyStateEl = document.getElementById("empty-state");
@@ -704,10 +704,6 @@ function applyRatioMode(mode) {
 function updateParticipantCount(count) {
   remainingParticipants =
     typeof count === "number" && Number.isFinite(count) ? Math.max(0, count) : null;
-  if (participantCountEl) {
-    participantCountEl.textContent =
-      remainingParticipants === null ? "Peserta: -" : "Peserta: " + remainingParticipants;
-  }
   syncDisplayState({ immediate: true });
 }
 
@@ -904,6 +900,7 @@ function saveSessionState() {
         drawMode,
         sessionMode,
         remainingParticipants,
+        vipRecapActive: drawMode === "vip" && vipActiveIndex === -1,
       })
     );
   } catch (_) {}
@@ -921,6 +918,51 @@ function updateResetButtonUI() {
   const hasActiveOrCompletedSession =
     session.length > 0 && (phase !== "idle" || session.some((s) => s.winner));
   resetBtn.hidden = !(!isBusy && hasActiveOrCompletedSession);
+}
+
+function updateVipRecapButtonUI() {
+  if (!vipRecapBtn) return;
+  const isBusy = phase === "drawing" || vipState === "spinning" || vipState === "stopping";
+  const isVipSessionComplete =
+    drawMode === "vip" && session.length > 0 && getNextUndrawnIndex() === -1;
+  vipRecapBtn.hidden = !(!isBusy && isVipSessionComplete);
+  if (!vipRecapBtn.hidden) {
+    const isRecapActive = vipActiveIndex === -1;
+    vipRecapBtn.textContent = isRecapActive ? "Kembali ke Spotlight" : "Lihat Rekap VIP";
+    vipRecapBtn.setAttribute("aria-pressed", isRecapActive ? "true" : "false");
+    vipRecapBtn.className = isRecapActive ? "btn btn-vip" : "btn btn-outline";
+  }
+}
+
+function toggleVipRecap() {
+  if (
+    drawMode !== "vip" ||
+    session.length === 0 ||
+    getNextUndrawnIndex() !== -1 ||
+    phase === "drawing" ||
+    vipState === "spinning" ||
+    vipState === "stopping"
+  ) {
+    return;
+  }
+  if (vipActiveIndex === -1) {
+    vipActiveIndex = session.length - 1;
+    renderRows(vipActiveIndex);
+    setStatus(
+      `Sesi selesai. Semua ${session.length} doorprize VIP telah sukses diundi.`,
+      "complete"
+    );
+  } else {
+    vipActiveIndex = -1;
+    renderRows(-1);
+    setStatus(
+      `Rekap pemenang VIP (${session.length} hadiah). Klik "Kembali ke Spotlight" untuk kembali ke tampilan VIP.`,
+      "complete"
+    );
+  }
+  updateVipRecapButtonUI();
+  saveSessionState();
+  syncDisplayState({ immediate: true });
 }
 
 function restoreSessionState() {
@@ -945,6 +987,7 @@ function restoreSessionState() {
     session = [];
     renderRows(-1);
     updateResetButtonUI();
+    updateVipRecapButtonUI();
     return;
   }
 
@@ -970,11 +1013,13 @@ function restoreSessionState() {
     if (undrawnCount === 0) {
       phase = "idle";
       vipState = "idle";
-      vipActiveIndex = session.length - 1;
+      vipActiveIndex = saved.vipRecapActive ? -1 : session.length - 1;
       renderRows(vipActiveIndex);
       setStartButton("Sesi Baru", "btn-primary");
       setStatus(
-        `Sesi selesai (${session.length} doorprize VIP telah diundi). Klik "Sesi Baru" untuk memulai ulang.`,
+        vipActiveIndex === -1
+          ? `Rekap pemenang VIP (${session.length} hadiah). Klik "Kembali ke Spotlight" untuk kembali ke tampilan VIP.`
+          : `Sesi selesai (${session.length} doorprize VIP telah diundi). Klik "Sesi Baru" untuk memulai ulang.`,
         "complete"
       );
     } else {
@@ -1006,6 +1051,7 @@ function restoreSessionState() {
 
   updateModeButtonUI();
   updateResetButtonUI();
+  updateVipRecapButtonUI();
 }
 
 async function redrawRow(index) {
@@ -1024,6 +1070,7 @@ async function redrawRow(index) {
 
   startBtn.disabled = true;
   if (modeBtn) modeBtn.disabled = true;
+  if (vipRecapBtn) vipRecapBtn.disabled = true;
   if (resetBtn) resetBtn.disabled = true;
 
   const isVipStageActive = drawMode === "vip" && vipActiveIndex === index;
@@ -1127,8 +1174,10 @@ async function redrawRow(index) {
   } finally {
     startBtn.disabled = phase === "paused";
     if (resetBtn) resetBtn.disabled = false;
+    if (vipRecapBtn) vipRecapBtn.disabled = false;
     updateModeButtonUI();
     updateResetButtonUI();
+    updateVipRecapButtonUI();
   }
 }
 
@@ -1192,6 +1241,7 @@ function prepareVipReadyState() {
     saveSessionState();
     updateModeButtonUI();
     updateResetButtonUI();
+    updateVipRecapButtonUI();
     return;
   }
 
@@ -1211,6 +1261,7 @@ function prepareVipReadyState() {
   );
   updateModeButtonUI();
   updateResetButtonUI();
+  updateVipRecapButtonUI();
 }
 
 function startVipSpin() {
@@ -1223,6 +1274,7 @@ function startVipSpin() {
   activeSpinName = "";
   updateModeButtonUI();
   updateResetButtonUI();
+  updateVipRecapButtonUI();
 
   setStartButton("Stop!", "btn-danger");
   setStatus(
@@ -1338,6 +1390,7 @@ async function stopVipSpin() {
     startBtn.disabled = false;
     updateModeButtonUI();
     updateResetButtonUI();
+    updateVipRecapButtonUI();
   } catch (err) {
     isSpinning = false;
     isStopping = false;
@@ -1359,6 +1412,7 @@ async function stopVipSpin() {
     setStartButton("Mulai Putar", "btn-primary");
     updateModeButtonUI();
     updateResetButtonUI();
+    updateVipRecapButtonUI();
     setStatus("Error: " + err.message + '. Tekan "Mulai Putar" untuk mengulang.', "error");
   }
 }
@@ -1723,10 +1777,15 @@ if (modeBtn) {
 
     updateModeButtonUI();
     updateResetButtonUI();
+    updateVipRecapButtonUI();
     if (session.length > 0 && phase !== "idle") {
       saveSessionState();
     }
   });
+}
+
+if (vipRecapBtn) {
+  vipRecapBtn.addEventListener("click", toggleVipRecap);
 }
 
 if (resetBtn) {
@@ -1770,6 +1829,7 @@ if (resetBtn) {
     fetchParticipantCount();
     updateModeButtonUI();
     updateResetButtonUI();
+    updateVipRecapButtonUI();
   });
 }
 
@@ -2002,6 +2062,11 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "h" || e.key === "H") {
     e.preventDefault();
     if (stageModeBtn) stageModeBtn.click();
+  } else if (e.key === "v" || e.key === "V") {
+    if (vipRecapBtn && !vipRecapBtn.hidden && !vipRecapBtn.disabled) {
+      e.preventDefault();
+      vipRecapBtn.click();
+    }
   }
 });
 

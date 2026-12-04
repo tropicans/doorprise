@@ -261,8 +261,8 @@ describe("Bug reproduction: VIP -> Auto UI refresh & NIK in MENANG sheet", () =>
       sheetsMod = require("../sheets");
     });
 
-    it("appendWinner writes [doorprizeName, winnerName, winnerNik, timestamp] to MENANG!A:D", async () => {
-      await sheetsMod.appendWinner("Sepeda", "Andi", "3201010101010001");
+    it("appendWinner writes [doorprizeName, winnerName, winnerNik, nomorDp] to MENANG!A:D", async () => {
+      await sheetsMod.appendWinner("Sepeda", "Andi", "3201010101010001", "DP-010");
 
       const appendCall = calls.find((c) => c[0] === "values.append");
       assert.ok(appendCall);
@@ -270,7 +270,7 @@ describe("Bug reproduction: VIP -> Auto UI refresh & NIK in MENANG sheet", () =>
       assert.equal(appendCall[1].requestBody.values[0][0], "Sepeda");
       assert.equal(appendCall[1].requestBody.values[0][1], "Andi");
       assert.equal(appendCall[1].requestBody.values[0][2], "3201010101010001");
-      assert.equal(typeof appendCall[1].requestBody.values[0][3], "string");
+      assert.equal(appendCall[1].requestBody.values[0][3], "DP-010");
     });
 
     it("handlers.draw forwards winner.nik to appendWinner", async () => {
@@ -312,12 +312,12 @@ describe("Bug reproduction: VIP -> Auto UI refresh & NIK in MENANG sheet", () =>
       };
 
       await handlers.draw(
-        { method: "POST", body: { doorprize: "Sepeda", prizeRow: 2 } },
+        { method: "POST", body: { doorprize: "Sepeda", prizeRow: 2, nomorDp: "DP-001" } },
         res
       );
 
       assert.equal(res.statusCode, 200);
-      assert.deepEqual(recorded, [["Sepeda", "Andi", "3201010101010001"]]);
+      assert.deepEqual(recorded, [["Sepeda", "Andi", "3201010101010001", "DP-001"]]);
     });
   });
 });

@@ -524,6 +524,7 @@ function buildDisplayPayload() {
     session: session.map((item) => ({
       prize: item.prize,
       prizeRow: item.prizeRow ?? null,
+      nomorDp: item.nomorDp || "",
       winner: item.winner || null,
       winnerNik: item.winnerNik || null,
     })),
@@ -998,6 +999,7 @@ function restoreSessionState() {
   session = saved.session.map((item) => ({
     prize: String((item && item.prize) || ""),
     prizeRow: Number.isInteger(item && item.prizeRow) ? item.prizeRow : null,
+    nomorDp: item && item.nomorDp ? String(item.nomorDp) : "",
     winner: item && item.winner ? String(item.winner) : null,
     winnerNik: item && item.winnerNik ? String(item.winnerNik) : null,
   }));
@@ -1115,6 +1117,7 @@ async function redrawRow(index) {
         doorprize: item.prize,
         previousWinner: item.winner,
         prizeRow: item.prizeRow,
+        nomorDp: item.nomorDp || "",
         isVip: sessionMode === "vip" || drawMode === "vip",
       }),
     });
@@ -1339,6 +1342,7 @@ async function stopVipSpin() {
       body: JSON.stringify({
         doorprize: session[idx].prize,
         prizeRow: session[idx].prizeRow,
+        nomorDp: session[idx].nomorDp || "",
         isVip: true,
       }),
     });
@@ -1466,6 +1470,7 @@ async function loadPrizeList() {
     session = items.map((item) => ({
       prize: item.name,
       prizeRow: item.row ?? null,
+      nomorDp: item.nomorDp || "",
       winner: null,
       winnerNik: null,
     }));
@@ -1604,6 +1609,7 @@ async function runDraws() {
           body: JSON.stringify({
             doorprize: session[i].prize,
             prizeRow: session[i].prizeRow,
+            nomorDp: session[i].nomorDp || "",
           }),
         });
         drawData = await drawRes.json();
@@ -1951,7 +1957,7 @@ function submitVipCustomPrize() {
 
   sessionMode = "vip";
   for (const name of names) {
-    session.push({ prize: name, prizeRow: null, winner: null, winnerNik: null });
+    session.push({ prize: name, prizeRow: null, nomorDp: "", winner: null, winnerNik: null });
   }
 
   if (

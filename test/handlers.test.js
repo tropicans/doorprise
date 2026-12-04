@@ -213,9 +213,9 @@ describe("lib/handlers.js", () => {
       const ops = callLog.map((c) => c[0]);
       assert.deepEqual(ops, [
         "getDataParticipants",
+        "getPutarPrizes",
         "appendWinner",
         "deleteDataRow",
-        "getPutarPrizes",
         "markPutarPrizeDone",
       ]);
       assert.equal(callLog[4][1], 2);
@@ -250,9 +250,9 @@ describe("lib/handlers.js", () => {
       const ops = callLog.map((c) => c[0]);
       assert.deepEqual(ops, [
         "getDataParticipants",
+        "getVipPrizes",
         "appendWinner",
         "deleteDataRow",
-        "getVipPrizes",
         "markVipPrizeDone",
       ]);
       assert.equal(callLog[4][1], 2);
@@ -270,9 +270,9 @@ describe("lib/handlers.js", () => {
       const ops = callLog.map((c) => c[0]);
       assert.deepEqual(ops, [
         "getDataParticipants",
+        "getVipPrizes",
         "appendWinner",
         "deleteDataRow",
-        "getVipPrizes",
         "appendVipPrizeDone",
       ]);
       assert.equal(callLog[4][1], "Hadiah Dadakan");

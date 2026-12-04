@@ -75,7 +75,7 @@ async function ensureMenangSheetExists() {
       spreadsheetId: SPREADSHEET_ID,
       range: `${MENANG_SHEET_NAME}!A1:E1`,
       valueInputOption: "RAW",
-      requestBody: { values: [["Doorprize", "Nama Pemenang", "NIK", "Waktu", "Status"]] },
+      requestBody: { values: [["Doorprize", "Nama Pemenang", "NIK Pegawai", "Nomor DP", "Status"]] },
     })
   );
 }
@@ -101,7 +101,7 @@ async function readPrizeColumn(sheetName, isVip) {
   const res = await withRetry(() =>
     sheets.spreadsheets.values.get({
       spreadsheetId: SPREADSHEET_ID,
-      range: `${sheetName}!A2:B100000`,
+      range: `${sheetName}!A2:C100000`,
     })
   );
   const rows = res.data.values || [];
@@ -109,8 +109,9 @@ async function readPrizeColumn(sheetName, isVip) {
   rows.forEach((r, i) => {
     const name = (r[0] || "").trim();
     const status = (r[1] || "").trim();
+    const nomorDp = (r[2] || "").trim();
     if (name && !status) {
-      items.push({ row: i + 2, name, isVip });
+      items.push({ row: i + 2, name, isVip, nomorDp });
     }
   });
   return items;
@@ -201,17 +202,14 @@ async function deleteDataRow(rowNumber) {
 // Try the append directly first (the common case, once MENANG already
 // exists, is just this one call). Only pay for the sheetId lookup +
 // sheet-creation round trip on the very first winner of the whole event.
-async function appendWinner(doorprizeName, winnerName, winnerNik = "") {
-  const timestamp = new Date().toLocaleString("id-ID", {
-    timeZone: process.env.TZ || "Asia/Jakarta",
-  });
+async function appendWinner(doorprizeName, winnerName, winnerNik = "", nomorDp = "") {
   const doAppend = () =>
     sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
       range: `${MENANG_SHEET_NAME}!A:D`,
       valueInputOption: "RAW",
       insertDataOption: "INSERT_ROWS",
-      requestBody: { values: [[doorprizeName, winnerName, winnerNik || "", timestamp]] },
+      requestBody: { values: [[doorprizeName, winnerName, winnerNik || "", nomorDp || ""]] },
     });
 
   try {

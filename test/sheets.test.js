@@ -73,17 +73,17 @@ describe("sheets.js", () => {
     sheetsMod = require("../sheets");
   });
 
-  it("getPutarPrizes requests A2:B100000, skips SUDAH and HOLD rows, and returns isVip: false", async () => {
+  it("getPutarPrizes requests A2:C100000, skips SUDAH and HOLD rows, and returns isVip: false with nomorDp", async () => {
     mockClient.spreadsheets.values.get = async (args) => {
       calls.push(["values.get", args]);
       return {
         data: {
           values: [
-            ["Kulkas", "SUDAH"],
-            ["Sepeda", ""],
-            ["TV", "HOLD"],
-            ["", ""],
-            ["Laptop", ""],
+            ["Kulkas", "SUDAH", "DP-001"],
+            ["Sepeda", "", "DP-002"],
+            ["TV", "HOLD", "DP-003"],
+            ["", "", ""],
+            ["Laptop", "", ""],
           ],
         },
       };
@@ -92,25 +92,25 @@ describe("sheets.js", () => {
     const prizes = await sheetsMod.getPutarPrizes();
     const getCall = calls.find((c) => c[0] === "values.get");
     assert.ok(getCall);
-    assert.equal(getCall[1].range, "PUTAR!A2:B100000");
+    assert.equal(getCall[1].range, "PUTAR!A2:C100000");
 
     assert.deepEqual(prizes, [
-      { row: 3, name: "Sepeda", isVip: false },
-      { row: 6, name: "Laptop", isVip: false },
+      { row: 3, name: "Sepeda", isVip: false, nomorDp: "DP-002" },
+      { row: 6, name: "Laptop", isVip: false, nomorDp: "" },
     ]);
   });
 
-  it("getVipPrizes requests VIP!A2:B100000, skips SUDAH and HOLD rows, and returns isVip: true", async () => {
+  it("getVipPrizes requests VIP!A2:C100000, skips SUDAH and HOLD rows, and returns isVip: true with nomorDp", async () => {
     mockClient.spreadsheets.values.get = async (args) => {
       calls.push(["values.get", args]);
       return {
         data: {
           values: [
-            ["Umroh", "SUDAH"],
-            ["Motor", ""],
-            ["Mobil", "HOLD"],
-            ["", ""],
-            ["Emas 10gr", ""],
+            ["Umroh", "SUDAH", "VIP-01"],
+            ["Motor", "", "VIP-02"],
+            ["Mobil", "HOLD", "VIP-03"],
+            ["", "", ""],
+            ["Emas 10gr", "", ""],
           ],
         },
       };
@@ -119,11 +119,11 @@ describe("sheets.js", () => {
     const prizes = await sheetsMod.getVipPrizes();
     const getCall = calls.find((c) => c[0] === "values.get");
     assert.ok(getCall);
-    assert.equal(getCall[1].range, "VIP!A2:B100000");
+    assert.equal(getCall[1].range, "VIP!A2:C100000");
 
     assert.deepEqual(prizes, [
-      { row: 3, name: "Motor", isVip: true },
-      { row: 6, name: "Emas 10gr", isVip: true },
+      { row: 3, name: "Motor", isVip: true, nomorDp: "VIP-02" },
+      { row: 6, name: "Emas 10gr", isVip: true, nomorDp: "" },
     ]);
   });
 
@@ -194,7 +194,7 @@ describe("sheets.js", () => {
       return { data: {} };
     };
 
-    await sheetsMod.appendWinner("Sepeda", "Andi", "3201010101010001");
+    await sheetsMod.appendWinner("Sepeda", "Andi", "3201010101010001", "DP-007");
 
     const addSheetCall = calls.find(
       (c) =>
@@ -208,7 +208,7 @@ describe("sheets.js", () => {
     );
     assert.ok(headerUpdateCall);
     assert.deepEqual(headerUpdateCall[1].requestBody.values, [
-      ["Doorprize", "Nama Pemenang", "NIK", "Waktu", "Status"],
+      ["Doorprize", "Nama Pemenang", "NIK Pegawai", "Nomor DP", "Status"],
     ]);
 
     const secondAppend = calls.filter((c) => c[0] === "values.append")[1];
@@ -217,7 +217,7 @@ describe("sheets.js", () => {
     assert.equal(secondAppend[1].requestBody.values[0][0], "Sepeda");
     assert.equal(secondAppend[1].requestBody.values[0][1], "Andi");
     assert.equal(secondAppend[1].requestBody.values[0][2], "3201010101010001");
-    assert.equal(typeof secondAppend[1].requestBody.values[0][3], "string");
+    assert.equal(secondAppend[1].requestBody.values[0][3], "DP-007");
   });
 
   it("appendWinner rethrows non-400 errors (e.g. 500)", async () => {

@@ -176,13 +176,15 @@ describe("Participant badge removal & VIP manual recap button", () => {
     assert.equal(vipStage.hidden, false);
     assert.equal(columnsWrap.hidden, true);
 
-    // Click Lihat Rekap VIP -> hides VIP spotlight, shows 2-column table recap
+    // Click Lihat Rekap VIP -> hides VIP spotlight, shows 1-column table recap
     await vipRecapBtn.click();
     assert.equal(vipStage.hidden, true);
     assert.equal(columnsWrap.hidden, false);
+    assert.equal(columnsWrap.classList.contains("is-single-col"), true);
     assert.equal(vipRecapBtn.textContent, "Kembali ke Spotlight");
     assert.equal(vipRecapBtn.getAttribute("aria-pressed"), "true");
-    assert.equal(prizeBodyLeft.children.length + prizeBodyRight.children.length, 2);
+    assert.equal(prizeBodyLeft.children.length, 2);
+    assert.equal(prizeBodyRight.children.length, 0);
 
     const persisted = JSON.parse(storage.get("doorprize_session_state"));
     assert.equal(persisted.vipRecapActive, true);

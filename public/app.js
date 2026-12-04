@@ -430,8 +430,12 @@ function renderRows(activeIndex) {
   }
 
   const isEmpty = session.length === 0;
+  const isVipRecap = drawMode === "vip";
   if (emptyStateEl) emptyStateEl.hidden = !isEmpty;
-  if (columnsWrapEl) columnsWrapEl.hidden = isEmpty;
+  if (columnsWrapEl) {
+    columnsWrapEl.hidden = isEmpty;
+    columnsWrapEl.classList.toggle("is-single-col", isVipRecap);
+  }
   if (isEmpty) return;
 
   const total = session.length;
@@ -497,7 +501,7 @@ function renderRows(activeIndex) {
     tr.appendChild(prizeTd);
     tr.appendChild(winnerTd);
 
-    if (i < splitIndex) {
+    if (isVipRecap || i < splitIndex) {
       prizeBodyLeft.appendChild(tr);
     } else {
       prizeBodyRight.appendChild(tr);

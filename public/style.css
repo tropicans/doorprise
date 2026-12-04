@@ -408,6 +408,23 @@ button:disabled,
   min-height: 0;
 }
 
+.columns-wrap.is-single-col {
+  grid-template-columns: minmax(0, min(980px, 100%));
+  justify-content: center;
+}
+
+.columns-wrap.is-single-col .left-pane {
+  overflow-y: auto;
+  border-bottom: 1px solid var(--border-structural);
+  border-bottom-left-radius: var(--radius-stage);
+  border-bottom-right-radius: var(--radius-stage);
+  padding-bottom: clamp(8px, 1.2cqh, 16px);
+}
+
+.columns-wrap.is-single-col .right-pane {
+  display: none;
+}
+
 .pane {
   display: flex;
   flex-direction: column;

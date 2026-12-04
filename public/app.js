@@ -1355,11 +1355,10 @@ async function stopVipSpin() {
       updateParticipantCount(drawData.remaining);
     }
 
-    await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner, idx, {
-      totalTicks: 8,
-      startDelay: 70,
-      delayStep: 18,
-    });
+    if (vipWinnerTextEl) {
+      vipWinnerTextEl.textContent = drawData.winner;
+      vipWinnerTextEl.classList.remove("spinning");
+    }
     isSpinning = false;
     isStopping = false;
     activeSpinIndex = -1;

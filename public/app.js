@@ -41,7 +41,7 @@ const pinErrorEl = document.getElementById("pin-error");
 const pinSubmitBtn = document.getElementById("pin-submit-btn");
 
 // State
-const PAUSE_BETWEEN_DRAWS_MS = 300;
+const PAUSE_BETWEEN_DRAWS_MS = 100;
 const RATIO_MODES = ["auto", "3:1", "16:9", "4:3"];
 const RATIO_LABELS = { auto: "Auto", "3:1": "3:1", "16:9": "16:9", "4:3": "4:3" };
 const RATIO_STORAGE_KEY = "doorprize_ratio";
@@ -1644,7 +1644,11 @@ async function runDraws() {
         updateParticipantCount(drawData.remaining);
       }
 
-      await animateReveal(winnerTd, drawData.decoys, drawData.winner, i);
+      await animateReveal(winnerTd, drawData.decoys, drawData.winner, i, {
+        totalTicks: 6,
+        startDelay: 40,
+        delayStep: 10,
+      });
       isSpinning = false;
       isStopping = false;
       activeSpinIndex = -1;

@@ -1311,7 +1311,8 @@ function startVipSpin() {
     playTick();
     syncDisplayState();
     tickIndex += 1;
-    vipSpinTimer = setTimeout(spinTick, 55);
+    const intervalMs = vipState === "stopping" ? 110 : 55;
+    vipSpinTimer = setTimeout(spinTick, intervalMs);
   }
   spinTick();
 }
@@ -1350,7 +1351,11 @@ async function stopVipSpin() {
       updateParticipantCount(drawData.remaining);
     }
 
-    await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner, idx);
+    await animateReveal(vipWinnerTextEl, drawData.decoys, drawData.winner, idx, {
+      totalTicks: 8,
+      startDelay: 70,
+      delayStep: 18,
+    });
     isSpinning = false;
     isStopping = false;
     activeSpinIndex = -1;
@@ -1687,11 +1692,12 @@ async function runDraws() {
   }
 }
 
-function animateReveal(cell, decoys, finalName, spinIndex = -1) {
+function animateReveal(cell, decoys, finalName, spinIndex = -1, options = {}) {
   return new Promise((resolve) => {
     const pool = decoys && decoys.length ? decoys : ["...", finalName];
-    const totalTicks = 16;
-    let delay = 45;
+    const totalTicks = Number.isInteger(options.totalTicks) && options.totalTicks > 0 ? options.totalTicks : 16;
+    let delay = Number.isFinite(options.startDelay) && options.startDelay > 0 ? options.startDelay : 45;
+    const delayStep = Number.isFinite(options.delayStep) && options.delayStep >= 0 ? options.delayStep : 12;
     let i = 0;
 
     function tick() {
@@ -1713,7 +1719,7 @@ function animateReveal(cell, decoys, finalName, spinIndex = -1) {
       syncDisplayState();
       playTick();
       i += 1;
-      delay += 12; // gradual deceleration
+      delay += delayStep; // gradual deceleration
       setTimeout(tick, delay);
     }
     tick();

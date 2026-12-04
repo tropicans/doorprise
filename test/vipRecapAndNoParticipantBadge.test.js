@@ -194,4 +194,18 @@ describe("Participant badge removal & VIP manual recap button", () => {
     assert.equal(vipRecapBtn.textContent, "Lihat Rekap VIP");
     assert.equal(vipRecapBtn.getAttribute("aria-pressed"), "false");
   });
+
+  it("animateReveal supports shorter VIP reveal timing (~1s)", async () => {
+    const { context, getEl } = loadAppInSandbox();
+    const cell = getEl("vip-winner-text");
+    const started = Date.now();
+    await context.animateReveal(cell, ["Andi", "Budi", "Cici"], "Dewi", 0, {
+      totalTicks: 8,
+      startDelay: 70,
+      delayStep: 18,
+    });
+    const elapsed = Date.now() - started;
+    assert.equal(cell.textContent, "Dewi");
+    assert.ok(elapsed < 2000, `Expected VIP reveal < 2000ms, got ${elapsed}ms`);
+  });
 });
